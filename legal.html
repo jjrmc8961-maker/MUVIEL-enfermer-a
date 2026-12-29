@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MUVIEL • Documentación Legal y Firma de Conformidad</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="./muviel-core.js"></script>
+    <script>
+        if (window.MUVIEL_TAILWIND_CONFIG) {
+            tailwind.config = window.MUVIEL_TAILWIND_CONFIG;
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .glass-card {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(203, 213, 225, 0.85);
+        }
+        .canvas-container {
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+    </style>
+</head>
+<body class="bg-clinical-mist text-slate-800 font-sans min-h-screen flex flex-col">
+
+<!-- CABECERA AISLADA (SIN MENÚS EXTERNOS PARA PROTECCIÓN DE DATOS) -->
+<header class="bg-clinical-petrol text-white shadow-md sticky top-0 z-30 border-b border-white/10">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex justify-between items-center gap-3">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-brand-500 text-white font-black text-lg flex items-center justify-center shadow">M</div>
+            <div>
+                <h1 class="font-extrabold text-sm sm:text-base leading-none tracking-wide">MUVIEL • Consentimiento y Resguardo Legal</h1>
+                <p id="hdr-paciente-info" class="text-[11px] text-brand-100 mt-0.5">Paciente: ---</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <span id="badge-cloud-sync" class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block" title="Estado de sincronización"></span>
+            <a href="./index.html" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-arrow-left"></i> Volver al Expediente
+            </a>
+        </div>
+    </div>
+</header>
+
+<main class="max-w-4xl mx-auto w-full p-4 sm:p-6 flex-grow space-y-6">
+
+    <!-- SELECTOR DE MODO: FIRMAR NUEVO VS. VER FIRMADOS -->
+    <div class="flex flex-wrap justify-between items-center gap-2">
+        <div class="flex gap-2 text-xs">
+            <button type="button" onclick="cambiarVistaLegal('firmar')" id="tab-legal-firmar" class="px-4 py-2 rounded-xl bg-clinical-petrol text-white font-bold shadow-xs">
+                <i class="fa-solid fa-file-signature text-brand-500 mr-1"></i> Recabar Firma
+            </button>
+            <button type="button" onclick="cambiarVistaLegal('historial')" id="tab-legal-historial" class="px-4 py-2 rounded-xl bg-white text-slate-700 border border-slate-200 font-bold hover:bg-slate-50">
+                <i class="fa-solid fa-file-shield text-brand-600 mr-1"></i> Documentos Firmados (<span id="cnt-docs-firmados">0</span>)
+            </button>
+        </div>
+        <span class="text-[11px] text-slate-500 font-medium">NOM-004-SSA3-2012 • LFPDPPP</span>
+    </div>
+
+    <!-- SECCIÓN 1: LECTURA Y FIRMA AUTÓGRAFA DEL PACIENTE / FAMILIAR -->
+    <section id="sec-legal-firmar" class="glass-card rounded-2xl shadow-xs p-5 sm:p-6 space-y-5 text-xs">
+
+        <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+            <button type="button" onclick="seleccionarDocumento('consentimiento')" id="doc-btn-consentimiento" class="px-3.5 py-2 rounded-xl bg-brand-600 text-white font-bold transition">
+                1. Consentimiento Informado
+            </button>
+            <button type="button" onclick="seleccionarDocumento('privacidad')" id="doc-btn-privacidad" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold transition">
+                2. Aviso de Privacidad
+            </button>
+            <button type="button" onclick="seleccionarDocumento('alta_voluntaria')" id="doc-btn-alta_voluntaria" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold transition">
+                3. Relevo / Alta Voluntaria
+            </button>
+        </div>
+
+        <div id="texto-consentimiento" class="bg-slate-50 p-4 rounded-xl border border-slate-200 text-slate-700 space-y-2.5 h-64 overflow-y-auto leading-relaxed">
+            <h2 class="font-extrabold text-slate-900 text-sm border-b border-slate-300 pb-1 uppercase">
+                Consentimiento Informado para Atención de Enfermería Extrahospitalaria y Manejo de Expediente Clínico Digital
+            </h2>
+            <p>En la ciudad de Xalapa, Veracruz, el/la que suscribe, en mi calidad de <strong>PACIENTE</strong>, <strong>FAMILIAR RESPONSABLE</strong> o <strong>TUTOR LEGAL</strong>, declaro de manera libre, voluntaria y bajo protesta de decir verdad lo siguiente:</p>
+            <p><strong>PRIMERO. AUTORIZACIÓN DE CUIDADOS Y PROCEDIMIENTOS:</strong> Autorizo expresamente al profesional sanitario asignado identificado con su Cédula Profesional en esta plataforma, para llevar a cabo la valoración clínica integral, elaboración del plan de cuidados de enfermería, administración de farmacoterapia prescrita por el médico tratante, manejo e instalación de terapia de infusión vascular, curación avanzada de lesiones o heridas, monitoreo de signos vitales, aplicación de escalas clínicas y demás intervenciones estipuladas en el esquema terapéutico.</p>
+            <p><strong>SEGUNDO. COMPRENSIÓN DE RIESGOS Y BENEFICIOS:</strong> Se me ha explicado en lenguaje claro, preciso y comprensible la naturaleza de los procedimientos a realizar, los beneficios esperados en el estado de salud del paciente, así como los riesgos e imprevistos inherentes a la atención extrahospitalaria (reacciones adversas impredecibles a medicamentos prescritos, eventos metabólicos fortuitos, dolor o molestias secundarias a procedimientos asistenciales, o complicaciones propias de la enfermedad de base).</p>
+            <p><strong>TERCERO. CONDICIONES DEL ENTORNO Y CORRESPONSABILIDAD DOMICILIARIA:</strong> Reconozco que la atención se brinda fuera de una unidad hospitalaria. Me comprometo a mantener un entorno limpio, seguro e iluminado, así como a proveer los insumos y medicamentos prescritos en tiempo, forma y con la calidad requerida. Eximo al personal de enfermería de responsabilidad por complicaciones derivadas de la falta de insumos, medicamentos no suministrados por la familia o manipulación no autorizada de dispositivos invasivos por parte del paciente o terceros.</p>
+            <p><strong>CUARTO. REGISTRO EN EXPEDIENTE CLÍNICO DIGITAL (PLATAFORMA MUVIEL):</strong> Acepto y autorizo que los datos clínicos, notas de evolución bajo metodología SOAPIE, constantes vitales, fotografías de seguimiento clínico de heridas y registros de administración de fármacos sean capturados y resguardados digitalmente en la plataforma MUVIEL bajo estricta confidencialidad profesional.</p>
+            <p><strong>QUINTO. REVOCACIÓN DEL CONSENTIMIENTO:</strong> Mantengo el derecho de revocar el presente consentimiento en cualquier momento del proceso asistencial, asumiendo la responsabilidad y las consecuencias clínicas que de dicha decisión se deriven.</p>
+        </div>
+
+        <div id="texto-privacidad" class="hidden bg-slate-50 p-4 rounded-xl border border-slate-200 text-slate-700 space-y-2.5 h-64 overflow-y-auto leading-relaxed">
+            <h2 class="font-extrabold text-slate-900 text-sm border-b border-slate-300 pb-1 uppercase">
+                Aviso de Privacidad Integral y Autorización de Transferencia de Datos Personales y Sensibles de Salud
+            </h2>
+            <p>De conformidad con la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP), su Reglamento y los lineamientos aplicables en materia de salud:</p>
+            <p><strong>PRIMERO. RESPONSABLE DEL TRATAMIENTO:</strong> El Profesional de Enfermería Tratante y/o la Gestión Asistencial operada mediante la plataforma <strong>MUVIEL</strong> son responsables del resguardo, uso y protección de sus datos de identificación y datos personales sensibles de salud (diagnósticos, historial de medicación, signos vitales, imágenes de evolución cutánea y notas clínicas).</p>
+            <p><strong>SEGUNDO. FINALIDADES PRIMARIAS:</strong> Sus datos serán utilizados exclusivamente para: a) Elaboración y resguardo del Expediente Clínico Digital; b) Planificación, ejecución y evaluación de los cuidados solicitados; c) Comunicación clínica con el Médico Tratante y familiares autorizados; d) Respaldo técnico, legal y de auditoría de calidad de las intervenciones ejecutadas.</p>
+            <p><strong>TERCERO. TRANSFERENCIA Y TRABAJO EN RED:</strong> Autorizo a que mis datos de salud sean consultados a través de la red segura de MUVIEL exclusivamente entre los profesionales asignados al caso (relevos de turno o supervisión de calidad) y con el médico tratante para garantizar la continuidad asistencial. Los datos jamás serán vendidos ni transferidos a terceros ajenos a la atención clínica.</p>
+            <p><strong>CUARTO. DERECHOS ARCO:</strong> El paciente o su representante legal pueden ejercer sus derechos de Acceso, Rectificación, Cancelación u Oposición mediante solicitud formal dirigida a la coordinación del servicio.</p>
+        </div>
+
+        <div id="texto-alta_voluntaria" class="hidden bg-rose-50/40 p-4 rounded-xl border border-rose-200 text-slate-700 space-y-2.5 h-64 overflow-y-auto leading-relaxed">
+            <h2 class="font-extrabold text-rose-900 text-sm border-b border-rose-300 pb-1 uppercase">
+                Documento de Relevo de Responsabilidad, Alta Voluntaria o Rechazo de Indicación Clínica
+            </h2>
+            <p>En la ciudad de Xalapa, Veracruz, el/la que suscribe, en pleno uso de sus facultades mentales, de manera autónoma y bajo protesta de decir verdad, manifiesta:</p>
+            <p><strong>PRIMERO. DECISIÓN AUTÓNOMA:</strong> Por mi propia voluntad y decisión, determino llevar a cabo la suspensión del servicio, rechazo de dosis o negativa de traslado hospitalario sugerido por el personal sanitario.</p>
+            <p><strong>SEGUNDO. INFORMACIÓN DE RIESGOS:</strong> Declaro que el profesional sanitario me ha explicado de manera clara y objetiva las probables consecuencias clínicas, riesgo de complicaciones severas, secuelas irreversibles o peligro para la vida que pueden derivarse de esta decisión.</p>
+            <p><strong>TERCERO. DESLINDE Y RELEVO DE RESPONSABILIDAD:</strong> Asumiendo las consecuencias de mi decisión, eximo de toda responsabilidad civil, penal, administrativa o ética al Profesional Tratante, a la plataforma digital MUVIEL y a la Dirección del Servicio, deslindándolos de cualquier complicación, deterioro en la salud, secuela o desenlace que pudiere presentarse a partir de este momento.</p>
+        </div>
+
+        <form onsubmit="guardarDocumentoFirmado(event)" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <div>
+                    <label class="font-bold text-slate-800 block mb-1">Nombre Completo del Firmante *</label>
+                    <input type="text" id="firmante-nombre" required placeholder="Nombre y apellidos" class="w-full p-2 border rounded-xl bg-white">
+                </div>
+                <div>
+                    <label class="font-bold text-slate-800 block mb-1">Parentesco / Calidad *</label>
+                    <select id="firmante-parentesco" class="w-full p-2 border rounded-xl bg-white">
+                        <option value="Paciente (Titular)">Paciente (Titular)</option>
+                        <option value="Familiar Responsable">Familiar Responsable</option>
+                        <option value="Tutor / Representante Legal">Tutor / Representante Legal</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="font-bold text-slate-800 block mb-1">Folio Identificación (INE / CURP) *</label>
+                    <input type="text" id="firmante-id" required placeholder="Ej. INE 123456789" class="w-full p-2 border rounded-xl bg-white font-mono">
+                </div>
+            </div>
+
+            <div class="space-y-1.5">
+                <div class="flex justify-between items-center">
+                    <label class="font-bold text-slate-800">Firma Autógrafa Digital de Conformidad *</label>
+                    <button type="button" onclick="limpiarFirmaCanvas()" class="px-3 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-[11px]">
+                        <i class="fa-solid fa-eraser mr-1"></i> Limpiar Trazo
+                    </button>
+                </div>
+                <div class="border-2 border-dashed border-slate-300 rounded-2xl bg-white canvas-container overflow-hidden">
+                    <canvas id="pad-firma-legal" class="w-full h-40 cursor-crosshair block"></canvas>
+                </div>
+                <p class="text-[11px] text-slate-400">Firme dentro del recuadro con el dedo o lápiz óptico antes de guardar.</p>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                <a href="./index.html" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">Cancelar</a>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold shadow flex items-center gap-2">
+                    <i class="fa-solid fa-file-shield"></i> Sellar y Guardar Documento
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <!-- SECCIÓN 2: EXPEDIENTE DE DOCUMENTOS FIRMADOS (INMUTABLES) -->
+    <section id="sec-legal-historial" class="hidden space-y-4">
+        <div id="lista-documentos-firmados" class="space-y-4"></div>
+    </section>
+</main>
+
+<script>
+    let pacienteActual = null;
+    let docSeleccionado = 'consentimiento';
+    let canvas, ctx, dibujando = false, tieneTrazo = false;
+
+    const TITULOS_DOCS = {
+        consentimiento: 'Consentimiento Informado de Atención Extrahospitalaria',
+        privacidad: 'Aviso de Privacidad Integral (LFPDPPP)',
+        alta_voluntaria: 'Relevo de Responsabilidad / Alta Voluntaria'
+    };
+
+    function inicializarLegal() {
+        const sesion = verificarGuardiaPagina(false);
+        if (!sesion) return;
+
+        pacienteActual = obtenerPacienteActivo();
+        if (!pacienteActual) {
+            alert('Selecciona un paciente activo desde la consola.');
+            window.location.href = './index.html';
+            return;
+        }
+
+        if (!Array.isArray(pacienteActual.documentosFirmados)) {
+            pacienteActual.documentosFirmados = [];
+        }
+
+        document.getElementById('hdr-paciente-info').innerText = `${pacienteActual.nombre} • ${pacienteActual.id}`;
+        inicializarPadFirma();
+        renderDocumentosFirmados();
+        window.MUVIEL_CLOUD?.marcarEstado?.(navigator.onLine ? 'ok' : 'offline');
+        if (navigator.onLine) window.MUVIEL_CLOUD?.sincronizarPendientes?.();
+    }
+
+    window.addEventListener('DOMContentLoaded', inicializarLegal);
+    window.addEventListener('pageshow', () => {
+        const sesion = verificarGuardiaPagina(false);
+        if (!sesion) return;
+        pacienteActual = obtenerPacienteActivo() || pacienteActual;
+        if (pacienteActual) {
+            document.getElementById('hdr-paciente-info').innerText = `${pacienteActual.nombre} • ${pacienteActual.id}`;
+            renderDocumentosFirmados();
+        }
+        if (navigator.onLine) window.MUVIEL_CLOUD?.sincronizarPendientes?.();
+    });
+
+    function cambiarVistaLegal(vista) {
+        document.getElementById('sec-legal-firmar').classList.toggle('hidden', vista !== 'firmar');
+        document.getElementById('sec-legal-historial').classList.toggle('hidden', vista !== 'historial');
+
+        document.getElementById('tab-legal-firmar').className = vista === 'firmar'
+            ? 'px-4 py-2 rounded-xl bg-clinical-petrol text-white font-bold shadow-xs'
+            : 'px-4 py-2 rounded-xl bg-white text-slate-700 border border-slate-200 font-bold hover:bg-slate-50';
+
+        document.getElementById('tab-legal-historial').className = vista === 'historial'
+            ? 'px-4 py-2 rounded-xl bg-clinical-petrol text-white font-bold shadow-xs'
+            : 'px-4 py-2 rounded-xl bg-white text-slate-700 border border-slate-200 font-bold hover:bg-slate-50';
+
+        if (vista === 'firmar') setTimeout(ajustarTamanoCanvas, 50);
+        if (vista === 'historial') renderDocumentosFirmados();
+    }
+
+    function seleccionarDocumento(tipo) {
+        docSeleccionado = tipo;
+        ['consentimiento', 'privacidad', 'alta_voluntaria'].forEach(t => {
+            document.getElementById(`texto-${t}`).classList.toggle('hidden', t !== tipo);
+            const btn = document.getElementById(`doc-btn-${t}`);
+            btn.className = t === tipo
+                ? 'px-3.5 py-2 rounded-xl bg-brand-600 text-white font-bold transition'
+                : 'px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold transition';
+        });
+    }
+
+    function inicializarPadFirma() {
+        canvas = document.getElementById('pad-firma-legal');
+        ctx = canvas.getContext('2d');
+        ajustarTamanoCanvas();
+        window.addEventListener('resize', ajustarTamanoCanvas);
+
+        const pos = (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches ? e.touches[0] : e;
+            return {
+                x: (touch.clientX - rect.left) * (canvas.width / rect.width),
+                y: (touch.clientY - rect.top) * (canvas.height / rect.height)
+            };
+        };
+
+        const iniciar = (e) => {
+            e.preventDefault();
+            dibujando = true;
+            tieneTrazo = true;
+            const p = pos(e);
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+        };
+        const mover = (e) => {
+            if (!dibujando) return;
+            e.preventDefault();
+            const p = pos(e);
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+        };
+        const terminar = (e) => {
+            if (!dibujando) return;
+            e.preventDefault();
+            ctx.closePath();
+            dibujando = false;
+        };
+
+        canvas.addEventListener('mousedown', iniciar);
+        canvas.addEventListener('mousemove', mover);
+        canvas.addEventListener('mouseup', terminar);
+        canvas.addEventListener('mouseleave', terminar);
+        canvas.addEventListener('touchstart', iniciar, { passive: false });
+        canvas.addEventListener('touchmove', mover, { passive: false });
+        canvas.addEventListener('touchend', terminar, { passive: false });
+    }
+
+    function ajustarTamanoCanvas() {
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width === 0) return;
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+        ctx.lineWidth = 2.5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#0b2936';
+    }
+
+    function limpiarFirmaCanvas() {
+        if (ctx && canvas) ctx.clearRect(0, 0, canvas.width, canvas.height);
+        tieneTrazo = false;
+    }
+
+    async function guardarDocumentoFirmado(e) {
+        e.preventDefault();
+        if (!tieneTrazo) {
+            alert('Por favor solicita la firma autógrafa dentro del recuadro antes de guardar.');
+            return;
+        }
+
+        const sesion = obtenerSesionActual() || {};
+        const firmanteNombre = document.getElementById('firmante-nombre').value.trim();
+        const firmanteParentesco = document.getElementById('firmante-parentesco').value;
+        const firmanteId = document.getElementById('firmante-id').value.trim();
+        const firmaBase64 = canvas.toDataURL('image/png');
+        const folioDoc = 'LEG-' + Date.now();
+        const fechaRegistro = new Date().toLocaleString('es-MX');
+
+        const huella = await generarHashSHA256(
+            `${folioDoc}|${pacienteActual.id}|${docSeleccionado}|${firmanteNombre}|${firmanteId}|${fechaRegistro}`
+        );
+
+        pacienteActual.documentosFirmados.unshift({
+            id: folioDoc,
+            tipo: docSeleccionado,
+            titulo: TITULOS_DOCS[docSeleccionado],
+            fecha: fechaRegistro,
+            firmanteNombre,
+            firmanteParentesco,
+            firmanteId,
+            profesionalNombre: sesion.nombre || 'Profesional MUVIEL',
+            profesionalCedula: sesion.cedula || '---',
+            firmaImagen: firmaBase64,
+            huellaSHA256: huella
+        });
+
+        guardarStorage();
+        e.target.reset();
+        limpiarFirmaCanvas();
+        renderDocumentosFirmados();
+        alert(`✅ Documento sellado y archivado en el expediente de ${pacienteActual.nombre}.\nFolio: ${folioDoc}`);
+        cambiarVistaLegal('historial');
+    }
+
+    function renderDocumentosFirmados() {
+        const docs = pacienteActual?.documentosFirmados || [];
+        document.getElementById('cnt-docs-firmados').innerText = docs.length;
+        const cont = document.getElementById('lista-documentos-firmados');
+
+        if (docs.length === 0) {
+            cont.innerHTML = '<div class="glass-card p-8 rounded-2xl text-center text-xs text-slate-400">Aún no hay documentos legales firmados en este expediente.</div>';
+            return;
+        }
+
+        cont.innerHTML = docs.map(d => `
+            <div class="glass-card p-5 rounded-2xl shadow-xs space-y-3 text-xs">
+                <div class="flex flex-wrap justify-between items-start gap-2 border-b border-slate-200 pb-2.5">
+                    <div>
+                        <span class="font-mono font-bold text-brand-700">${d.id} • ${d.fecha}</span>
+                        <h3 class="font-extrabold text-slate-900 text-sm">${d.titulo}</h3>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
+                        <i class="fa-solid fa-shield-check mr-1"></i> Sellado NOM-024
+                    </span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                    <div class="space-y-1 text-slate-600">
+                        <p><strong>Firmante:</strong> ${d.firmanteNombre} (${d.firmanteParentesco})</p>
+                        <p><strong>Identificación:</strong> <span class="font-mono">${d.firmanteId}</span></p>
+                        <p><strong>Profesional Presente:</strong> ${d.profesionalNombre} (Céd. ${d.profesionalCedula})</p>
+                        <p class="text-[10px] font-mono text-slate-400 break-all pt-1">SHA-256: ${d.huellaSHA256}</p>
+                    </div>
+                    <div class="bg-slate-50 p-2 rounded-xl border border-slate-200 text-center">
+                        <img src="${d.firmaImagen}" alt="Firma digital" class="max-h-24 mx-auto">
+                        <p class="text-[10px] text-slate-400 mt-1">Firma autógrafa digital verificada</p>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+</script>
+</body>
+</html>

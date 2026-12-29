@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MUVIEL • Agrupaciones, Roles, Insumos y Cuotas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="./muviel-core.js"></script>
+    <script>
+        if (window.MUVIEL_TAILWIND_CONFIG) tailwind.config = window.MUVIEL_TAILWIND_CONFIG;
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .bg-muviel-light {
+            background:
+                radial-gradient(circle at 12% 8%, rgba(20, 184, 166, 0.14), transparent 38%),
+                radial-gradient(circle at 88% 12%, rgba(14, 165, 233, 0.12), transparent 40%),
+                linear-gradient(180deg, #f4f8f9 0%, #eaf2f4 100%);
+        }
+        .card-clean {
+            background: rgba(255, 255, 255, 0.94);
+            border: 1px solid #cbd5e1;
+            box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+        }
+    </style>
+</head>
+<body class="bg-muviel-light text-slate-800 min-h-screen text-xs">
+
+<header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+    <div>
+        <h1 class="font-black text-sm text-slate-900">MUVIEL • CONSOLA DE AGRUPACIONES</h1>
+        <p class="text-[10px] text-teal-700 font-semibold">Representación legal • Sello SHA-256 • Roles • Hojas 24h • Insumos y cuotas</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+        <span id="badge-cloud-sync" class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block" title="Estado de sincronización"></span>
+        <a href="./index.html" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-black">Volver a Index</a>
+        <a href="./cotizaciones.html" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-semibold">Cotizador ARA</a>
+        <a href="./direccion.html" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 font-bold">Dirección</a>
+    </div>
+</header>
+
+<main class="max-w-7xl mx-auto p-4 sm:p-6 space-y-5">
+
+    <!-- 1. IDENTIDAD LEGAL, SELLO MUVIEL Y CUOTA DE ACTIVOS -->
+    <section class="card-clean rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 pb-3">
+            <div class="flex flex-wrap items-center gap-2">
+                <select id="ag-selector" onchange="cambiarAgencia()" class="p-2 rounded-xl bg-slate-50 border border-slate-300 font-bold text-slate-900"></select>
+                <button type="button" onclick="crearAgencia()" class="px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-black">+ Agrupación</button>
+            </div>
+            <div id="ag-cuota-resumen" class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 font-mono font-semibold"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input id="ag-nombre" placeholder="Nombre de la agrupación" class="p-2.5 rounded-xl bg-slate-50 border border-slate-300 text-slate-900">
+            <input id="ag-representante" placeholder="Representante legal (líder)" class="p-2.5 rounded-xl bg-slate-50 border border-slate-300 text-slate-900">
+            <input id="ag-rfc" placeholder="RFC (si está constituida)" class="p-2.5 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 font-mono uppercase">
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+            <div class="space-y-2">
+                <span class="text-teal-800 font-bold block">Firma en pantalla y Sello MUVIEL (SHA-256)</span>
+                <canvas id="canvas-firma-ag" width="360" height="85" class="w-full h-20 rounded-xl bg-white border border-slate-300 touch-none"></canvas>
+                <div class="flex flex-wrap gap-3 items-center">
+                    <button type="button" onclick="limpiarFirmaAg()" class="text-slate-600 hover:text-slate-900 underline">Limpiar firma</button>
+                    <button type="button" onclick="guardarAgencia()" class="px-4 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-black">Guardar y Emitir Sello</button>
+                </div>
+                <p id="ag-sello-info" class="text-[10px] font-mono text-slate-600">Sin sello emitido aún.</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-[11px] text-slate-700">
+                <p class="font-bold text-amber-800">Regla de expedientes activos (sugerencia MUVIEL)</p>
+                <p>• Base incluida: <strong>15 activos</strong> por agrupación / <strong>3</strong> por profesional.</p>
+                <p>• Excedente: <strong>$20 MXN</strong> (o $5 MXN simbólico en fase piloto). Sin actividad ≥ 21 días pasa a <em>En Reposo</em> (sin costo).</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. PACIENTES DE LA AGRUPACIÓN + HISTORIAL DE HOJAS 24H -->
+    <section class="card-clean rounded-2xl p-5 space-y-3">
+        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-2">
+            <h2 class="font-black text-sm text-slate-900">Pacientes de la Agrupación y Historial de Hojas 24h</h2>
+            <span class="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full font-bold">
+                Bloqueo automático a las 00:00 (se valida en hoja-enfermeria.html)
+            </span>
+        </div>
+        <div id="ag-pacientes-hojas" class="space-y-2"></div>
+    </section>
+
+    <!-- 3. PLANTILLA DE LA AGRUPACIÓN + TALENTO HUMANO GLOBAL MUVIEL -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card-clean rounded-2xl p-5 space-y-3">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+                <h2 class="font-black text-sm text-slate-900">Miembros de esta Agrupación (Alta / Baja local)</h2>
+                <span class="text-[10px] text-slate-500">No afecta el padrón global MUVIEL</span>
+            </div>
+            <div id="ag-miembros" class="space-y-2 max-h-72 overflow-y-auto"></div>
+        </div>
+
+        <div class="card-clean rounded-2xl p-5 space-y-3">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+                <h2 class="font-black text-sm text-teal-800">Directorio Global de Talento MUVIEL</h2>
+                <span class="text-[10px] text-teal-700">Empleable por cualquier agrupación</span>
+            </div>
+            <div id="ag-talento-global" class="space-y-2 max-h-72 overflow-y-auto"></div>
+        </div>
+    </section>
+
+    <!-- 4. EQUIPO DEL FAMILIAR, ROL POR DISPONIBILIDAD Y MOTIVO DE DECLINE -->
+    <section class="card-clean rounded-2xl p-5 space-y-3">
+        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-2">
+            <div>
+                <h2 class="font-black text-sm text-slate-900">Armado de Equipo y Rol por Disponibilidad</h2>
+                <p class="text-[10.5px] text-slate-600">El familiar selecciona o acepta sugerencias; al declinar se exige motivo obligatorio y la planilla se llena al confirmar.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <select id="rol-paciente" class="p-2 rounded-xl bg-slate-50 border border-slate-300 text-slate-900"></select>
+                <select id="rol-profesional" class="p-2 rounded-xl bg-slate-50 border border-slate-300 text-slate-900"></select>
+                <input id="rol-franja" value="Lun-Vie 07:00-12:00" class="p-2 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 font-mono">
+                <button type="button" onclick="enviarInvitacionRol()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black">Enviar Invitación</button>
+            </div>
+        </div>
+        <div id="ag-roles-lista" class="space-y-2"></div>
+    </section>
+
+    <!-- 5. PRESUPUESTOS (GUARDIA / DÍA / SEMANA) + METAS (TURNO / DÍA / SEMANA) -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card-clean rounded-2xl p-5 space-y-2">
+            <h3 class="font-black text-sm text-slate-900">Presupuesto Operativo (Guardia / Día / Semana)</h3>
+            <div id="ag-presupuestos-tabla" class="grid grid-cols-3 gap-2 text-center font-mono"></div>
+        </div>
+        <div class="card-clean rounded-2xl p-5 space-y-2">
+            <h3 class="font-black text-sm text-teal-800">Cumplimiento de Metas (Algoritmo)</h3>
+            <div id="ag-metas-algoritmo" class="space-y-1.5 text-[11px]"></div>
+        </div>
+    </section>
+
+    <!-- 6. INSUMOS SEMANALES, PREPARACIÓN DE HABITACIÓN Y EVALUACIÓN 24H -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="card-clean rounded-2xl p-5 space-y-2">
+            <h3 class="font-black text-sm text-sky-800">Insumos Semanales Estimados</h3>
+            <div id="ag-insumos-semanales" class="space-y-1.5 text-[11px] text-slate-700"></div>
+        </div>
+        <div class="card-clean rounded-2xl p-5 space-y-2">
+            <h3 class="font-black text-sm text-amber-800">Preparación de Habitación / Entorno</h3>
+            <ul class="space-y-1.5 text-[11px] text-slate-700">
+                <li><label class="flex gap-2"><input type="checkbox" class="accent-teal-600"> Iluminación adecuada y acceso a lavabo</label></li>
+                <li><label class="flex gap-2"><input type="checkbox" class="accent-teal-600"> Superficie limpia para curación/insumos</label></li>
+                <li><label class="flex gap-2"><input type="checkbox" class="accent-teal-600"> Rutas libres de obstáculos / prevención caídas</label></li>
+                <li><label class="flex gap-2"><input type="checkbox" class="accent-teal-600"> Contenedor seguro para punzocortantes/RPBI</label></li>
+            </ul>
+        </div>
+        <div class="card-clean rounded-2xl p-5 space-y-2">
+            <h3 class="font-black text-sm text-teal-800">Cumplimiento Diario (Hoja 24h)</h3>
+            <div id="ag-evaluacion-24h" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-800"></div>
+            <button type="button" onclick="abrirHojaDemo2()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 font-bold text-slate-800">
+                Abrir Hoja de Enfermería 24h →
+            </button>
+        </div>
+    </section>
+
+    <!-- 7. AUSENCIAS, SANCIONES, CORRECCIONES Y PROBLEMAS FRECUENTES -->
+    <section class="card-clean rounded-2xl p-5 space-y-3">
+        <h3 class="font-black text-sm text-slate-900">Ausencias, Sanciones, Acciones Correctivas y Problemas Frecuentes</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <input id="aus-prof" placeholder="Profesional" class="p-2 rounded-xl bg-slate-50 border border-slate-300 text-slate-900">
+            <select id="aus-tipo" class="p-2 rounded-xl bg-slate-50 border border-slate-300 text-slate-900">
+                <option value="Falta injustificada">Falta injustificada</option>
+                <option value="Retardo mayor a 30 min">Retardo mayor a 30 min</option>
+                <option value="Incapacidad / Salud">Incapacidad / Salud</option>
+                <option value="Falla en relevo">Falla en relevo</option>
+            </select>
+            <input id="aus-sancion" placeholder="Sanción aplicada (ej. Apercibimiento)" class="p-2 rounded-xl bg-slate-50 border border-slate-300 text-slate-900">
+            <input id="aus-correccion" placeholder="Corrección / Plan CAPA" class="p-2 rounded-xl bg-slate-50 border border-slate-300 text-slate-900">
+        </div>
+        <div class="flex flex-wrap justify-between items-center gap-2">
+            <div id="ag-top-problemas" class="text-[11px] text-slate-700"></div>
+            <button type="button" onclick="registrarAusenciaAgencia()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black">
+                Registrar Incidencia
+            </button>
+        </div>
+        <div id="ag-ausencias-lista" class="space-y-1.5 text-[11px]"></div>
+    </section>
+
+    <!-- 8. CALIFICACIONES (LÍDER Y FAMILIAR) -->
+    <section class="card-clean rounded-2xl p-5 space-y-3">
+        <h3 class="font-black text-sm text-slate-900">Calificaciones del Talento (Líder y Familiar)</h3>
+        <div class="flex flex-wrap gap-2">
+            <select id="cal-prof" class="p-2 rounded-xl bg-slate-50 border border-slate-300 text-slate-900"></select>
+            <select id="cal-origen" class="p-2 rounded-xl bg-slate-50 border border-slate-300 text-slate-900">
+                <option value="Líder de Agrupación">Líder de Agrupación</option>
+                <option value="Familiar / Responsable">Familiar / Responsable</option>
+            </select>
+            <select id="cal-estrellas" class="p-2 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 font-mono">
+                <option value="5">★★★★★ (5)</option>
+                <option value="4">★★★★☆ (4)</option>
+                <option value="3">★★★☆☆ (3)</option>
+                <option value="2">★★☆☆☆ (2)</option>
+                <option value="1">★☆☆☆☆ (1)</option>
+            </select>
+            <input id="cal-nota" placeholder="Observación breve" class="flex-1 p-2 rounded-xl bg-slate-50 border border-slate-300 text-slate-900">
+            <button type="button" onclick="registrarCalificacion()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black">Calificar</button>
+        </div>
+        <div id="ag-calificaciones" class="space-y-1.5 text-[11px]"></div>
+    </section>
+</main>
+
+<script>
+    let firmaAgTrazada = false;
+
+    function inicializarAgencias() {
+        const sesion = typeof verificarGuardiaPagina === 'function' ? verificarGuardiaPagina(false) : null;
+        if (!sesion) return;
+        if (typeof asegurarEstructuraAgrupaciones === 'function') asegurarEstructuraAgrupaciones();
+        initFirmaAg();
+        renderTodo();
+        window.MUVIEL_CLOUD?.marcarEstado?.(navigator.onLine ? 'ok' : 'offline');
+        if (navigator.onLine) window.MUVIEL_CLOUD?.sincronizarPendientes?.();
+    }
+
+    window.addEventListener('DOMContentLoaded', inicializarAgencias);
+    window.addEventListener('pageshow', () => {
+        const sesion = typeof verificarGuardiaPagina === 'function' ? verificarGuardiaPagina(false) : null;
+        if (!sesion) return;
+        if (typeof asegurarEstructuraAgrupaciones === 'function') asegurarEstructuraAgrupaciones();
+        renderTodo();
+        if (navigator.onLine) window.MUVIEL_CLOUD?.sincronizarPendientes?.();
+    });
+
+    function initFirmaAg() {
+        const c = document.getElementById('canvas-firma-ag');
+        if (!c) return;
+        const ctx = c.getContext('2d');
+        ctx.lineWidth = 2.2; ctx.strokeStyle = '#071820';
+        let draw = false;
+        const pos = e => {
+            const r = c.getBoundingClientRect();
+            const pt = e.touches ? e.touches[0] : e;
+            return { x: (pt.clientX - r.left) * (c.width / r.width), y: (pt.clientY - r.top) * (c.height / r.height) };
+        };
+        c.onmousedown = e => { draw = true; firmaAgTrazada = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+        c.onmousemove = e => { if (draw) { const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); } };
+        window.addEventListener('mouseup', () => draw = false);
+        c.addEventListener('touchstart', e => { draw = true; firmaAgTrazada = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); if (e.cancelable) e.preventDefault(); }, { passive: false });
+        c.addEventListener('touchmove', e => { if (!draw) return; const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); if (e.cancelable) e.preventDefault(); }, { passive: false });
+        c.addEventListener('touchend', () => { draw = false; });
+    }
+
+    function limpiarFirmaAg() {
+        const c = document.getElementById('canvas-firma-ag');
+        c?.getContext('2d')?.clearRect(0, 0, c.width, c.height);
+        firmaAgTrazada = false;
+    }
+
+    function getAg() {
+        return (appState.agrupaciones || []).find(a => a.id === appState.agrupacionActivaId) || (appState.agrupaciones || [])[0];
+    }
+
+    function cambiarAgencia() {
+        appState.agrupacionActivaId = document.getElementById('ag-selector').value;
+        if (typeof guardarStorage === 'function') guardarStorage();
+        renderTodo();
+    }
+
+    function crearAgencia() {
+        const nombre = prompt('Nombre de la agrupación:');
+        if (!nombre?.trim()) return;
+        const ses = typeof obtenerSesionActual === 'function' ? obtenerSesionActual() : null;
+        const nueva = {
+            id: 'AGR-' + Date.now().toString().slice(-5),
+            nombre: nombre.trim(),
+            representanteLegal: ses?.nombre || 'Representante',
+            rfc: '',
+            firmaDigital: '',
+            selloMuviel: null,
+            miembrosUids: [],
+            roles: [],
+            ausencias: [],
+            calificaciones: []
+        };
+        appState.agrupaciones.push(nueva);
+        appState.agrupacionActivaId = nueva.id;
+        if (typeof guardarStorage === 'function') guardarStorage();
+        renderTodo();
+    }
+
+    async function guardarAgencia() {
+        const ag = getAg();
+        if (!ag) return;
+        ag.nombre = document.getElementById('ag-nombre').value.trim() || ag.nombre;
+        ag.representanteLegal = document.getElementById('ag-representante').value.trim();
+        ag.rfc = document.getElementById('ag-rfc').value.trim().toUpperCase();
+        if (firmaAgTrazada) ag.firmaDigital = document.getElementById('canvas-firma-ag').toDataURL('image/png');
+
+        const ses = typeof obtenerSesionActual === 'function' ? (obtenerSesionActual() || {}) : {};
+        if (typeof generarSelloMuvielSHA256 === 'function') {
+            ag.selloMuviel = await generarSelloMuvielSHA256({
+                entidadId: ag.id,
+                firmanteUid: ses.uid || 'ANON',
+                cedula: ses.cedula || '',
+                payload: { nombre: ag.nombre, representanteLegal: ag.representanteLegal, rfc: ag.rfc },
+                firmaDataUrl: ag.firmaDigital
+            });
+        }
+
+        if (typeof guardarStorage === 'function') guardarStorage();
+        alert(`✅ Agrupación guardada${ag.selloMuviel ? ` • Sello ${ag.selloMuviel.folioSello}` : ''}.`);
+        renderTodo();
+    }
+
+    function vincularMiembroAgrupacion(uid) {
+        const ag = getAg();
+        if (!ag) return;
+        ag.miembrosUids = ag.miembrosUids || [];
+        if (!ag.miembrosUids.includes(uid)) ag.miembrosUids.push(uid);
+        if (typeof guardarStorage === 'function') guardarStorage();
+        renderTodo();
+    }
+
+    function bajaMiembroAgrupacion(uid) {
+        const ag = getAg();
+        if (!ag) return;
+        ag.miembrosUids = (ag.miembrosUids || []).filter(x => x !== uid);
+        if (typeof guardarStorage === 'function') guardarStorage();
+        renderTodo();
+    }
+
+    function enviarInvitacionRol() {
+        const ag = getAg();
+        if (!ag) return;
+        const pacId = document.getElementById('rol-paciente').value;
+        const profUid = document.getElementById('rol-profesional').value;
+        const franja = document.getElementById('rol-franja').value.trim() || 'Turno por definir';
+        const prof = (appState.profesionales || []).find(u => u && u.uid === profUid);
+        const pac = (appState.pacientes || []).find(p => p && String(p.id) === String(pacId));
+        if (!prof || !pac) return;
+
+        ag.roles = ag.roles || [];
+        ag.roles.unshift({
+            id: 'ROL-' + Date.now(),
+            pacienteId: pac.id,
+            pacienteNombre: pac.nombre,
+            profUid: prof.uid,
+            profNombre: prof.nombre,
+            franja,
+            estado: 'Pendiente',
+            motivoRechazo: ''
+        });
+        if (typeof guardarStorage === 'function') guardarStorage();
+        renderTodo();
+        alert(`📨 Invitación registrada para ${prof.nombre} (${franja}).`);
+    }
+
+    function responderRol(rolId, estado) {
+        const ag = getAg();
+        if (!ag) return;
+        const r = (ag.roles || []).find(x => x.id === rolId);
+        if (!r) return;
+        if (estado === 'Declinado') {
+            const motivo = prompt('Motivo obligatorio por el que declina el turno:');
+            if (!motivo || !motivo.trim()) return alert('Debes indicar el motivo para declinar.');
+            r.motivoRechazo = motivo.trim();
+        }
+        r.estado = estado;
+        if (typeof guardarStorage === 'function') guardarStorage();
+        renderTodo();
+    }
+
+    function registrarCalificacion() {
+        const ag = getAg();
+        if (!ag) return;
+        const uid = document.getElementById('cal-prof').value;
+        const origen = document.getElementById('cal-origen').value;
+        const estrellas = Number(document.getElementById('cal-estrellas').value) || 5;
+        const nota = document.getElementById('cal-nota').value.trim();
+        const prof = (appState.profesionales || []).find(u => u && u.uid === uid);
+        if (!prof) return;
+
+        ag.calificaciones = ag.calificaciones || [];
+        ag.calificaciones.unshift({
+            fecha: new Date().toLocaleDateString('es-MX'),
+            profUid: prof.uid,
+            profNombre: prof.nombre,
+            origen,
+            estrellas,
+            nota
+        });
+        document.getElementById('cal-nota').value = '';
+        if (typeof guardarStorage === 'function') guardarStorage();
+        renderTodo();
+    }
+
+    function abrirHojaPacienteAgencia(pacId) {
+        localStorage.setItem('muviel_paciente_activo', pacId);
+        window.location.href = `./hoja-enfermeria.html?paciente=${encodeURIComponent(pacId)}`;
+    }
+
+    function abrirHojaDemo2() {
+        const pacs = (appState.pacientes || []).filter(p => p && p.nombre);
+        const demo2 = pacs.find(p => String(p.id).toLowerCase().includes('demo2') || (p.nombre || '').toLowerCase().includes('demo 2'));
+        const target = demo2?.id || localStorage.getItem('muviel_paciente_activo') || pacs[0]?.id || 'demo2';
+        abrirHojaPacienteAgencia(target);
+    }
+
+    function registrarAusenciaAgencia() {
+        const ag = getAg();
+        if (!ag) return;
+        const prof = document.getElementById('aus-prof').value.trim();
+        if (!prof) return alert('Indica el profesional.');
+        ag.ausencias = ag.ausencias || [];
+        ag.ausencias.unshift({
+            id: 'AUS-' + Date.now(),
+            fecha: new Date().toLocaleDateString('es-MX'),
+            prof,
+            motivo: document.getElementById('aus-tipo').value,
+            categoriaProblema: document.getElementById('aus-tipo').value,
+            sancion: document.getElementById('aus-sancion').value.trim() || 'Sin sanción',
+            correccion: document.getElementById('aus-correccion').value.trim() || 'Reasignación y seguimiento'
+        });
+        ['aus-prof', 'aus-sancion', 'aus-correccion'].forEach(id => { document.getElementById(id).value = ''; });
+        if (typeof guardarStorage === 'function') guardarStorage();
+        renderGobernanzaExtra(ag);
+    }
+
+    function renderGobernanzaExtra(ag) {
+        const hoyISO = new Date().toISOString().slice(0, 10);
+        const pacs = (appState.pacientes || []).filter(p => p && p.nombre);
+
+        document.getElementById('ag-pacientes-hojas').innerHTML = pacs.map(p => {
+            const listaHojas = Array.isArray(p.hoja24h)
+                ? p.hoja24h
+                : (p.hoja24h && typeof p.hoja24h === 'object' ? Object.values(p.hoja24h) : []);
+            const hojas = listaHojas.map(h => {
+                const fechaH = (h?.fecha || hoyISO).slice(0, 10);
+                const bloqueada = fechaH < hoyISO || Boolean(h?.cerradaMedianoche);
+                return `<span class="px-2 py-0.5 rounded text-[10px] font-mono ${bloqueada ? 'bg-slate-200 text-slate-700' : 'bg-emerald-100 text-emerald-900'}">
+                    ${fechaH} ${bloqueada ? '🔒' : '✎'}
+                </span>`;
+            }).join('');
+            return `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap justify-between items-center gap-2">
+                <div>
+                    <strong class="text-slate-900">${p.nombre}</strong> <span class="font-mono text-slate-500">${p.id}</span>
+                    <div class="flex flex-wrap gap-1 mt-1">${hojas || '<span class="text-[10px] text-slate-400">Sin hojas cerradas</span>'}</div>
+                </div>
+                <button type="button" onclick="abrirHojaPacienteAgencia('${p.id}')" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold">Abrir Hoja 24h</button>
+            </div>`;
+        }).join('') || '<p class="text-slate-500 italic">Sin pacientes registrados.</p>';
+
+        const roles = ag.roles || [];
+        const staff = (appState.profesionales || []).filter(u => u && typeof u === 'object' && u.nombre);
+        const porGuardia = roles.reduce((acc, r) => {
+            const u = staff.find(x => x.uid === r.profUid);
+            return acc + Number(u?.tarifaHora || 75) * 8;
+        }, 0) || 600;
+        const porDia = Math.round(porGuardia * 1.5);
+        const porSemana = porDia * 7;
+
+        document.getElementById('ag-presupuestos-tabla').innerHTML = `
+            <div class="p-3 rounded-xl bg-slate-50 border"><span class="text-[10px] text-slate-500 block">Guardia</span><strong class="text-slate-900">$${porGuardia.toLocaleString('es-MX')}</strong></div>
+            <div class="p-3 rounded-xl bg-slate-50 border"><span class="text-[10px] text-slate-500 block">Día</span><strong class="text-slate-900">$${porDia.toLocaleString('es-MX')}</strong></div>
+            <div class="p-3 rounded-xl bg-slate-50 border"><span class="text-[10px] text-slate-500 block">Semana</span><strong class="text-teal-700">$${porSemana.toLocaleString('es-MX')}</strong></div>
+        `;
+
+        const metas = typeof evaluarMetasAgrupacion === 'function'
+            ? evaluarMetasAgrupacion(ag, pacs)
+            : { porTurno: { meta: 85, actual: 0, cumplida: false }, diaria: { meta: 85, actual: 0, cumplida: false }, semanal: { meta: 85, actual: 0, cumplida: false }, topProblemas: [] };
+
+        document.getElementById('ag-metas-algoritmo').innerHTML = [
+            `• Turno: <strong>${metas.porTurno.actual}%</strong> (meta ${metas.porTurno.meta}%) — ${metas.porTurno.cumplida ? '✓ Cumplida' : 'Pendiente'}`,
+            `• Diaria: <strong>${metas.diaria.actual}%</strong> (meta ${metas.diaria.meta}%) — ${metas.diaria.cumplida ? '✓ Cumplida' : 'Pendiente'}`,
+            `• Semanal: <strong>${metas.semanal.actual}%</strong> (meta ${metas.semanal.meta}%) — ${metas.semanal.cumplida ? '✓ Cumplida' : 'Pendiente'}`
+        ].map(x => `<div>${x}</div>`).join('');
+
+        document.getElementById('ag-top-problemas').innerHTML = metas.topProblemas?.length
+            ? 'Más frecuentes: ' + metas.topProblemas.map(t => `<strong>${t.problema}</strong> (${t.total})`).join(' • ')
+            : 'Sin recurrencias registradas.';
+
+        document.getElementById('ag-ausencias-lista').innerHTML = (ag.ausencias || []).map(a => `
+            <div class="p-2.5 rounded-xl bg-rose-50/70 border border-rose-200 text-slate-800">
+                <strong>${a.prof}</strong> (${a.fecha}) • ${a.motivo} • <em>Sanción:</em> ${a.sancion} • <em>Corrección:</em> ${a.correccion}
+            </div>
+        `).join('') || '<p class="text-slate-500 italic">Sin ausencias registradas.</p>';
+    }
+
+    function renderTodo() {
+        const ag = getAg();
+        if (!ag) return;
+
+        document.getElementById('ag-selector').innerHTML = (appState.agrupaciones || [])
+            .map(a => `<option value="${a.id}" ${a.id === ag.id ? 'selected' : ''}>${a.nombre}</option>`).join('');
+        document.getElementById('ag-nombre').value = ag.nombre || '';
+        document.getElementById('ag-representante').value = ag.representanteLegal || '';
+        document.getElementById('ag-rfc').value = ag.rfc || '';
+
+        const selloEl = document.getElementById('ag-sello-info');
+        selloEl.innerText = ag.selloMuviel
+            ? `Sello: ${ag.selloMuviel.folioSello} • SHA-256: ${ag.selloMuviel.hashSHA256.slice(0, 16)}…`
+            : 'Sin sello emitido aún.';
+
+        const cuota = typeof calcularCuotaActivos === 'function'
+            ? calcularCuotaActivos(ag.id)
+            : { activos: 0, base: 15, excedente: 0, cargoMXN: 0 };
+        document.getElementById('ag-cuota-resumen').innerText =
+            `Activos: ${cuota.activos} (base ${cuota.base}) • Excedente: ${cuota.excedente} • Estimado: $${cuota.cargoMXN} MXN`;
+
+        const staff = (appState.profesionales || []).filter(u => u && typeof u === 'object' && u.nombre);
+
+        document.getElementById('ag-miembros').innerHTML = (ag.miembrosUids || []).map(uid => {
+            const u = staff.find(x => x.uid === uid);
+            if (!u) return '';
+            return `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">
+                <div><strong class="text-slate-900">${u.nombre}</strong><p class="text-[10px] text-teal-700">${u.categoria || u.rol || 'Enfermería'} • ${u.disponibilidad || 'Horario libre'}</p></div>
+                <button type="button" onclick="bajaMiembroAgrupacion('${u.uid}')" class="px-2 py-1 rounded bg-rose-50 border border-rose-200 text-rose-700 font-semibold">Baja local</button>
+            </div>`;
+        }).join('') || '<p class="text-slate-500 italic">Sin miembros asignados.</p>';
+
+        document.getElementById('ag-talento-global').innerHTML = staff.map(u => `
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">
+                <div>
+                    <strong class="text-slate-900">${u.nombre}</strong>
+                    <p class="text-[10px] text-slate-600">${u.categoria || u.rol || 'Enfermería'} • Proc: $${u.tarifaProcedimiento || 800} • Hora: $${u.tarifaHora || 75}</p>
+                </div>
+                <button type="button" onclick="vincularMiembroAgrupacion('${u.uid}')" class="px-2.5 py-1 rounded bg-teal-600 hover:bg-teal-500 text-white font-bold">Emplear</button>
+            </div>
+        `).join('') || '<p class="text-slate-500 italic">Sin talento registrado aún.</p>';
+
+        const pacs = (appState.pacientes || []).filter(p => p && p.nombre);
+        document.getElementById('rol-paciente').innerHTML = pacs.map(p => `<option value="${p.id}">${p.nombre} (${p.estado || 'Activo'})</option>`).join('');
+        const optsProf = staff.map(u => `<option value="${u.uid}">${u.nombre}</option>`).join('');
+        document.getElementById('rol-profesional').innerHTML = optsProf;
+        document.getElementById('cal-prof').innerHTML = optsProf;
+
+        document.getElementById('ag-roles-lista').innerHTML = (ag.roles || []).map(r => `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap justify-between items-center gap-2">
+                <div>
+                    <strong class="text-slate-900">${r.pacienteNombre}</strong> → <span class="text-teal-700 font-bold">${r.profNombre}</span> (${r.franja})
+                    <span class="ml-2 px-2 py-0.5 rounded bg-slate-200 text-slate-800 font-mono text-[10px]">${r.estado}</span>
+                    ${r.motivoRechazo ? `<p class="text-rose-700 text-[10px]">Motivo: ${r.motivoRechazo}</p>` : ''}
+                </div>
+                <div class="flex gap-1.5">
+                    <button type="button" onclick="responderRol('${r.id}','Confirmado')" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-bold">Confirmar</button>
+                    <button type="button" onclick="responderRol('${r.id}','Declinado')" class="px-2.5 py-1 rounded bg-rose-50 border border-rose-200 text-rose-700 font-bold">Declinar</button>
+                </div>
+            </div>
+        `).join('') || '<p class="text-slate-500 italic">Sin invitaciones de rol registradas.</p>';
+
+        document.getElementById('ag-insumos-semanales').innerHTML = [
+            '• Gasas estériles y antiséptico (estimado semanal)',
+            '• Kits de venoclisis / circuito cerrado si aplica',
+            '• Guantes de exploración y cubrebocas por guardia'
+        ].map(x => `<div>${x}</div>`).join('');
+
+        const pacActivo = pacs[0];
+        const eval24 = typeof evaluarCumplimiento24h === 'function' ? evaluarCumplimiento24h(pacActivo) : { pct: 0, dictamen: 'Sin datos' };
+        document.getElementById('ag-evaluacion-24h').innerHTML = `<strong>${eval24.pct}%</strong> — ${eval24.dictamen}`;
+
+        document.getElementById('ag-calificaciones').innerHTML = (ag.calificaciones || []).map(c => `
+            <div class="p-2 rounded bg-slate-50 border border-slate-200 text-slate-800">
+                <strong class="text-amber-600">${'★'.repeat(c.estrellas)}</strong> • <strong>${c.profNombre}</strong> (${c.origen}, ${c.fecha}) — ${c.nota || 'Sin comentario'}
+            </div>
+        `).join('') || '<p class="text-slate-500 italic">Sin calificaciones aún.</p>';
+
+        renderGobernanzaExtra(ag);
+    }
+</script>
+</body>
+</html>

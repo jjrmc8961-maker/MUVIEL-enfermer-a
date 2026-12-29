@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MUVIEL • Valoración Médica (NOM-004) y Receta (Art. 28 Bis)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="./muviel-core.js"></script>
+    <script>
+        tailwind.config = window.MUVIEL_TAILWIND_CONFIG;
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .glass-card {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(203, 213, 225, 0.85);
+        }
+        .canvas-container {
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        @media print {
+            body * { visibility: hidden; }
+            #area-impresion-receta, #area-impresion-receta * { visibility: visible; }
+            #area-impresion-receta {
+                display: block !important;
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white;
+            }
+        }
+    </style>
+</head>
+<body class="bg-clinical-mist text-slate-800 font-sans min-h-screen flex flex-col">
+
+<!-- BARRA SUPERIOR (ANCLA AZUL PETRÓLEO) -->
+<header class="bg-clinical-petrol text-white shadow-md sticky top-0 z-30 border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+        <div class="flex items-center gap-3">
+            <a href="./index.html" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition" title="Volver al Expediente">
+                <i class="fa-solid fa-arrow-left"></i>
+            </a>
+            <div>
+                <h1 class="font-extrabold text-sm sm:text-base leading-none tracking-wide">MUVIEL • Valoración Médica y Prescripción</h1>
+                <p id="hdr-pac-med" class="text-[11px] text-brand-100 mt-0.5">Paciente: ---</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+            <span id="badge-rol-medico" class="px-3 py-1 rounded-full bg-white/10 border border-white/15 font-bold">---</span>
+            <a href="./index.html" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold transition">
+                Expediente
+            </a>
+        </div>
+    </div>
+</header>
+
+<main class="max-w-7xl mx-auto w-full p-4 sm:p-6 flex-grow space-y-5">
+
+    <!-- AVISO DE SEGREGACIÓN PARA PERFILES NO MÉDICOS -->
+    <div id="banner-solo-lectura" class="hidden p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-center gap-2.5">
+        <i class="fa-solid fa-user-shield text-amber-600 text-base"></i>
+        <div>
+            <strong>Segregación Normativa (NOM-004 / Art. 28 Bis LGS):</strong> La Nota de Valoración Médica está en modo consulta para personal no médico. En el módulo de Receta puedes consultar prescripciones médicas vigentes o emitir fármacos autorizados exclusivamente dentro del Cuadro Básico de Enfermería de Primer Nivel.
+        </div>
+    </div>
+
+    <!-- SUBNAVEGACIÓN -->
+    <div class="flex flex-wrap gap-2 text-xs">
+        <button type="button" onclick="cambiarVistaMed('nota')" id="tab-med-nota" class="px-4 py-2 rounded-xl bg-clinical-petrol text-white font-bold shadow-xs">
+            <i class="fa-solid fa-user-doctor text-brand-500 mr-1"></i> Valoración Médica (NOM-004)
+        </button>
+        <button type="button" onclick="cambiarVistaMed('receta')" id="tab-med-receta" class="px-4 py-2 rounded-xl bg-white text-slate-700 border border-slate-200 font-bold hover:bg-slate-50">
+            <i class="fa-solid fa-prescription text-brand-600 mr-1"></i> Receta y Prescripción (Art. 28 Bis)
+        </button>
+        <button type="button" onclick="cambiarVistaMed('historial')" id="tab-med-historial" class="px-4 py-2 rounded-xl bg-white text-slate-700 border border-slate-200 font-bold hover:bg-slate-50">
+            <i class="fa-solid fa-folder-open text-slate-600 mr-1"></i> Historial Médico y Recetas (<span id="cnt-notas-med">0</span>)
+        </button>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- SECCIÓN 1: NOTA DE VALORACIÓN Y EVOLUCIÓN MÉDICA (NOM-004-SSA3)     -->
+    <!-- =================================================================== -->
+    <section id="sec-med-nota" class="space-y-5 text-xs">
+        <div id="contenedor-form-nota-med" class="glass-card p-5 sm:p-6 rounded-2xl shadow-xs space-y-4">
+            <div class="flex flex-wrap justify-between items-center border-b border-slate-200 pb-3 gap-2">
+                <div>
+                    <h2 class="font-extrabold text-slate-900 text-sm">Nota de Valoración y Evolución Médica (NOM-004-SSA3-2012)</h2>
+                    <p class="text-slate-500">Interrogatorio, exploración física, impresión diagnóstica CIE-10 y pronóstico.</p>
+                </div>
+                <span id="estado-borrador-med" class="text-[11px] font-mono text-slate-400">Autoguardado activo</span>
+            </div>
+
+            <!-- BANNER DE VIGENCIA DE SIGNOS DE ENFERMERÍA (REGLA <= 60 MIN) -->
+            <div id="banner-alerta-signos-med" class="p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 bg-slate-50 border-slate-200">
+                <span id="texto-alerta-signos-med" class="text-slate-600">Comprobando registros recientes de enfermería...</span>
+                <button type="button" onclick="recargarSignosEnfermeriaManual()" class="px-3 py-1 bg-white border border-slate-300 rounded-lg text-[11px] font-bold text-slate-700 hover:bg-slate-100">
+                    <i class="fa-solid fa-arrows-rotate mr-1"></i> Re-evaluar registros
+                </button>
+            </div>
+
+            <form onsubmit="firmarYGuardarValoracionMedica(event)" class="space-y-4">
+                <!-- DATOS DEL MÉDICO PRESCRIPTOR -->
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 grid grid-cols-1 md:grid-cols-4 gap-3">
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Médico Responsable *</label>
+                        <input type="text" id="med-val-doctor" required oninput="autoGuardarBorradorMedico()" class="w-full p-2 border rounded-xl bg-white">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Cédula Prof. *</label>
+                        <input type="text" id="med-val-cedula" required oninput="autoGuardarBorradorMedico()" class="w-full p-2 border rounded-xl bg-white font-mono">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">RFC (Opcional)</label>
+                        <input type="text" id="med-val-rfc" oninput="autoGuardarBorradorMedico()" placeholder="Ej. MUVI850101XYZ" class="w-full p-2 border rounded-xl bg-white font-mono uppercase">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Especialidad / Cargo</label>
+                        <input type="text" id="med-val-especialidad" oninput="autoGuardarBorradorMedico()" value="Medicina General" class="w-full p-2 border rounded-xl bg-white">
+                    </div>
+                </div>
+
+                <!-- SIGNOS VITALES Y AUTOCOMPLETAR REDACCIÓN -->
+                <div class="bg-brand-50/40 p-3.5 rounded-xl border border-brand-200 space-y-2.5">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <strong class="text-brand-900 font-bold">Signos Vitales y Parámetros Clínicos</strong>
+                        <button type="button" onclick="inyectarInterpretacionSignos()" class="px-3 py-1 bg-clinical-petrol hover:bg-slate-800 text-white rounded-lg text-[11px] font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-wand-magic-sparkles text-brand-500"></i> Autocompletar Redacción Hemodinámica
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2">
+                        <div>
+                            <label class="text-[10px] text-slate-600 block">T.A. (mmHg)</label>
+                            <input type="text" id="med-val-ta" oninput="autoGuardarBorradorMedico()" placeholder="120/80" class="w-full p-1.5 border rounded-lg bg-white text-center font-mono font-bold">
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-slate-600 block">F.C. (lpm)</label>
+                            <input type="number" id="med-val-fc" oninput="autoGuardarBorradorMedico()" placeholder="80" class="w-full p-1.5 border rounded-lg bg-white text-center font-mono font-bold">
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-slate-600 block">F.R. (rpm)</label>
+                            <input type="number" id="med-val-fr" oninput="autoGuardarBorradorMedico()" placeholder="18" class="w-full p-1.5 border rounded-lg bg-white text-center font-mono font-bold">
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-slate-600 block">Temp (°C)</label>
+                            <input type="number" step="0.1" id="med-val-temp" oninput="autoGuardarBorradorMedico()" placeholder="36.5" class="w-full p-1.5 border rounded-lg bg-white text-center font-mono font-bold">
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-slate-600 block">SpO2 (%)</label>
+                            <input type="number" id="med-val-spo2" oninput="autoGuardarBorradorMedico()" placeholder="98" class="w-full p-1.5 border rounded-lg bg-white text-center font-mono font-bold">
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-slate-600 block">Dolor (EVA)</label>
+                            <input type="number" id="med-val-eva" min="0" max="10" oninput="autoGuardarBorradorMedico()" placeholder="0-10" class="w-full p-1.5 border rounded-lg bg-white text-center font-mono font-bold">
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-slate-600 block">Glucemia</label>
+                            <input type="number" id="med-val-glucemia" oninput="autoGuardarBorradorMedico()" placeholder="100" class="w-full p-1.5 border rounded-lg bg-white text-center font-mono font-bold">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- INTERROGATORIO Y EXPLORACIÓN -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Motivo de Consulta / Atención Médica *</label>
+                        <input type="text" id="med-val-motivo" required oninput="autoGuardarBorradorMedico()" placeholder="Ej. Control postoperatorio, ajuste terapéutico..." class="w-full p-2 border rounded-xl bg-white">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Antecedentes Clínicos y Farmacoterapia Previa</label>
+                        <input type="text" id="med-val-antecedentes" oninput="autoGuardarBorradorMedico()" placeholder="Ej. DM2, HAS, fármacos en uso..." class="w-full p-2 border rounded-xl bg-white">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">Padecimiento Actual (Semiología y Evolución Cronológica) *</label>
+                    <textarea id="med-val-padecimiento" rows="3" required oninput="autoGuardarBorradorMedico()" class="w-full p-2 border rounded-xl bg-white"></textarea>
+                </div>
+
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">Exploración Física por Aparatos y Sistemas *</label>
+                    <textarea id="med-val-exploracion" rows="3" required oninput="autoGuardarBorradorMedico()" placeholder="Habitus exterior, cardiorrespiratorio, abdomen, extremidades, neurológico y tegumentario..." class="w-full p-2 border rounded-xl bg-white"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Impresión Diagnóstica (CIE-10 / Principal y Secundarios) *</label>
+                        <textarea id="med-val-dx" rows="2" required oninput="autoGuardarBorradorMedico()" class="w-full p-2 border rounded-xl bg-white"></textarea>
+                    </div>
+                    <div class="space-y-2">
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Pronóstico (NOM-004) *</label>
+                            <select id="med-val-pronostico" onchange="autoGuardarBorradorMedico()" class="w-full p-2 border rounded-xl bg-white">
+                                <option value="Bueno para la vida y para la función">Bueno para la vida y para la función</option>
+                                <option value="Reservado a evolución clínica">Reservado a evolución clínica</option>
+                                <option value="Grave / Requiere vigilancia continua o traslado">Grave / Requiere vigilancia continua o traslado</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Estudios de Laboratorio / Gabinete</label>
+                            <input type="text" id="med-val-laboratorios" oninput="autoGuardarBorradorMedico()" placeholder="Estudios solicitados o revisados..." class="w-full p-2 border rounded-xl bg-white">
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">Plan de Manejo Médico, Indicaciones y Criterios de Alarma *</label>
+                    <textarea id="med-val-plan" rows="3" required oninput="autoGuardarBorradorMedico()" class="w-full p-2 border rounded-xl bg-white"></textarea>
+                </div>
+
+                <!-- FIRMA AUTÓGRAFA DIGITAL DEL MÉDICO -->
+                <div class="space-y-1">
+                    <div class="flex justify-between items-center">
+                        <label class="font-bold text-slate-700">Firma Autógrafa Digital del Médico *</label>
+                        <button type="button" onclick="limpiarFirmaMedica()" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-lg text-[11px]">
+                            <i class="fa-solid fa-eraser mr-1"></i> Borrar Trazo
+                        </button>
+                    </div>
+                    <div class="border-2 border-dashed border-slate-300 rounded-2xl p-1 bg-slate-50 canvas-container">
+                        <canvas id="sigMedCanvas" class="w-full h-28 bg-white rounded-xl cursor-crosshair block"></canvas>
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-200 flex flex-wrap justify-between items-center gap-2">
+                    <button type="button" onclick="descartarBorradorMedico()" class="px-3 py-2 text-rose-600 hover:bg-rose-50 rounded-xl font-bold">
+                        Descartar Borrador
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-xl shadow flex items-center gap-1.5">
+                        <i class="fa-solid fa-signature"></i> Firmar y Asentar en Expediente (NOM-004)
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECCIÓN 2: RECETA Y PRESCRIPCIÓN OFICIAL (ART. 28 BIS LGS / DOF)    -->
+    <!-- =================================================================== -->
+    <section id="sec-med-receta" class="hidden space-y-5 text-xs">
+        <div class="glass-card p-5 sm:p-6 rounded-2xl shadow-xs space-y-4">
+            <div class="flex flex-wrap justify-between items-center border-b border-slate-200 pb-3 gap-2">
+                <div>
+                    <h2 class="font-extrabold text-slate-900 text-sm">Receta y Prescripción Oficial (NOM-004 / Art. 28 Bis LGS)</h2>
+                    <p class="text-slate-500">Catálogo oficial por área prescriptora y grupos terapéuticos DOF.</p>
+                </div>
+                <label class="p-2.5 bg-sky-50 border border-sky-200 rounded-xl flex items-center gap-2 cursor-pointer font-semibold text-sky-900">
+                    <input type="checkbox" id="rx-antibioticos-toggle" class="accent-brand-600">
+                    <span>Incluye Antibióticos (Generar Original Farmacia + Copia Paciente DOF 27/05/2010)</span>
+                </label>
+            </div>
+
+            <!-- DATOS DEL PRESCRIPTOR -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">Área Prescriptora (Art. 28 Bis)</label>
+                    <select id="rx-area-select" onchange="actualizarGruposFarmacos()" class="w-full p-2 border rounded-xl bg-white font-semibold">
+                        <option value="enf">Enfermería (Cuadro Básico Primer Nivel)</option>
+                        <option value="med">Medicina General / Especialidades</option>
+                        <option value="odo">Odontología (Estomatología)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">Cédula de Especialidad (Opcional)</label>
+                    <input type="text" id="rx-cedula-esp" placeholder="Ej. AECP-12345" class="w-full p-2 border rounded-xl bg-white font-mono">
+                </div>
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">RFC Profesional (Opcional)</label>
+                    <input type="text" id="rx-rfc-pro" placeholder="Ej. MUCR800101XXX" class="w-full p-2 border rounded-xl bg-white font-mono uppercase">
+                </div>
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">Institución Educativa de Egreso *</label>
+                    <input type="text" id="rx-escuela" value="Universidad Veracruzana" required class="w-full p-2 border rounded-xl bg-white">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="font-bold text-slate-700 block mb-1">Domicilio Institucional / Sede *</label>
+                    <input type="text" id="rx-domicilio" value="MUVIEL - Calidad y Gestión en Enfermería / Cuidados Especializados" required class="w-full p-2 border rounded-xl bg-white">
+                </div>
+            </div>
+
+            <!-- VADEMÉCUM NORMATIVO -->
+            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+                <strong class="text-brand-800 font-bold block">+ Agregar Medicamento o Indicación Farmacológica</strong>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-white p-3 rounded-xl border border-slate-200">
+                    <div>
+                        <label class="font-bold text-brand-800 block mb-1">1. Grupo / Familia Terapéutica (DOF / Cuadro Básico):</label>
+                        <select id="rx-select-grupo" onchange="onGrupoFarmacoChange()" class="w-full p-2 border rounded-xl bg-white"></select>
+                    </div>
+                    <div>
+                        <label class="font-bold text-brand-800 block mb-1">2. Fármaco Oficial y Modalidad Legal:</label>
+                        <select id="rx-select-farmaco" onchange="onFarmacoSelectChange()" class="w-full p-2 border rounded-xl bg-white"></select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="md:col-span-2">
+                        <label class="font-bold text-slate-700 block mb-1">Medicamento (Denominación Genérica Obligatoria / Editable) *</label>
+                        <input type="text" id="rx-med-name" placeholder="Seleccione arriba o escriba denominación genérica..." class="w-full p-2 border rounded-xl bg-white">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Forma Farmacéutica y Concentración *</label>
+                        <input type="text" id="rx-med-forma" placeholder="Ej. Tabletas 500 mg, Solución inyectable..." class="w-full p-2 border rounded-xl bg-white">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Dosis y Frecuencia *</label>
+                        <input type="text" id="rx-med-dosis" placeholder="Ej. Tomar 1 tableta cada 8 horas" class="w-full p-2 border rounded-xl bg-white">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Vía de Administración</label>
+                        <select id="rx-med-via" class="w-full p-2 border rounded-xl bg-white">
+                            <option value="VO">Oral (VO)</option>
+                            <option value="IV">Intravenosa (IV)</option>
+                            <option value="IM/SC">Subcutánea / Intramuscular</option>
+                            <option value="Tópica">Tópica / Oftálmica / Inhalatoria</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Duración del Tratamiento *</label>
+                        <input type="text" id="rx-med-tiempo" placeholder="Ej. Por 7 días" class="w-full p-2 border rounded-xl bg-white">
+                    </div>
+                </div>
+                <div class="text-right">
+                    <button type="button" onclick="addMedicationToRx()" class="px-4 py-2 bg-clinical-petrol hover:bg-slate-800 text-white font-bold rounded-xl">
+                        + Agregar a la Receta
+                    </button>
+                </div>
+            </div>
+
+            <!-- TABLA DE FÁRMACOS EN RECETA -->
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full border-collapse text-xs">
+                    <thead class="bg-clinical-petrol text-white">
+                        <tr>
+                            <th class="p-2.5 w-8 text-center">#</th>
+                            <th class="p-2.5 text-left">Medicamento / Forma</th>
+                            <th class="p-2.5 text-left">Dosis y Vía</th>
+                            <th class="p-2.5 text-left">Duración</th>
+                            <th class="p-2.5 w-16 text-center">Quitar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rxTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+                </table>
+            </div>
+
+            <div>
+                <label class="font-bold text-slate-700 block mb-1">Indicaciones Higiénico-Dietéticas y Medidas No Farmacológicas:</label>
+                <textarea id="rx-indicaciones-gral" rows="2" placeholder="Hidratación, reposo, datos de alarma..." class="w-full p-2 border rounded-xl bg-white"></textarea>
+            </div>
+
+            <!-- FIRMA DIGITAL PRESCRIPTOR -->
+            <div class="space-y-1">
+                <div class="flex justify-between items-center">
+                    <label class="font-bold text-slate-700">Firma Autógrafa Digital del Prescriptor *</label>
+                    <button type="button" onclick="clearRxSignature()" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-lg text-[11px]">
+                        Borrar Firma
+                    </button>
+                </div>
+                <div class="border-2 border-dashed border-brand-500/60 rounded-2xl p-1 bg-slate-50 canvas-container">
+                    <canvas id="sigRxCanvas" class="w-full h-28 bg-white rounded-xl cursor-crosshair block"></canvas>
+                </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-200 flex flex-wrap justify-between items-center gap-3">
+                <label class="inline-flex items-center gap-2 font-bold text-brand-800 cursor-pointer">
+                    <input type="checkbox" id="rx-sync-cardex" checked class="accent-brand-600">
+                    <span>Transferir automáticamente al Cardex de Enfermería</span>
+                </label>
+                <button type="button" onclick="guardarRecetaCompleta()" class="px-5 py-2.5 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-xl shadow flex items-center gap-2">
+                    <i class="fa-solid fa-file-shield"></i> Guardar y Sellar Receta en Expediente
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECCIÓN 3: HISTORIAL DE NOTAS MÉDICAS Y RECETAS VIGENTES            -->
+    <!-- =================================================================== -->
+    <section id="sec-med-historial" class="hidden space-y-5 text-xs">
+        <div class="space-y-3">
+            <h3 class="font-extrabold text-slate-800 text-sm">Recetas y Prescripciones Emitidas</h3>
+            <div id="lista-recetas-emitidas" class="space-y-3"></div>
+        </div>
+        <div class="space-y-3 pt-2">
+            <h3 class="font-extrabold text-slate-800 text-sm">Notas de Valoración y Evolución Médica (NOM-004)</h3>
+            <div id="lista-notas-medicas-asentadas" class="space-y-3"></div>
+        </div>
+    </section>
+</main>
+
+<!-- ÁREA DE IMPRESIÓN OFICIAL DE RECETA (CON ORIGINAL Y COPIA SI ES ANTIBIÓTICO) -->
+<div id="area-impresion-receta" class="hidden p-6 bg-white text-slate-900 font-sans text-xs"></div>
+
+<script>
+    // =========================================================================
+    // VADEMÉCUM NORMATIVO ART. 28 BIS LGS (ENFERMERÍA, MEDICINA, ODONTOLOGÍA)
+    // =========================================================================
+    const VADEMECUM_ART28 = {
+        enf: {
+            'Grupo 1. Analgesia': [
+                { nombre: 'Ácido acetilsalicílico [Modalidad: I - Autónoma]', forma: 'Tabletas 100 mg / 300 mg / 500 mg', dosis: 'Según indicación analgésica/antiagregante', via: 'VO' },
+                { nombre: 'Ibuprofeno [Modalidad: I - Autónoma]', forma: 'Tabletas 400 mg / Suspensión 2 g/100 mL', dosis: '400 mg cada 8 horas', via: 'VO' },
+                { nombre: 'Metamizol sódico [Modalidad: I - Autónoma]', forma: 'Tabletas 500 mg', dosis: '500 mg cada 8 horas', via: 'VO' },
+                { nombre: 'Paracetamol [Modalidad: I - Autónoma]', forma: 'Tabletas 500 mg / Solución oral 100 mg/mL', dosis: '500 mg cada 8 horas', via: 'VO' }
+            ],
+            'Grupo 2. Anestesia (No aplica)': [
+                { nombre: 'No aplica para prescripción de Enfermería (DOF Cap. III)', forma: 'N/A', dosis: 'N/A', via: 'VO' }
+            ],
+            'Grupo 3. Cardiología': [
+                { nombre: 'Ácido acetilsalicílico [Modalidad: I - Autónoma]', forma: 'Tabletas 100 mg', dosis: '100 mg cada 24 horas', via: 'VO' },
+                { nombre: 'Amlodipino [Modalidad: C - Colaborativa]', forma: 'Tabletas 5 mg', dosis: '5–10 mg cada 24 horas', via: 'VO' },
+                { nombre: 'Apixabán [Modalidad: C - Colaborativa]', forma: 'Tabletas 2.5 mg / 5 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Bisoprolol [Modalidad: C - Colaborativa]', forma: 'Tabletas 2.5 mg / 5 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Canagliflozina [Modalidad: C - Colaborativa]', forma: 'Tabletas 100 mg / 300 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Candesartán [Modalidad: C - Colaborativa]', forma: 'Tabletas 8 mg / 16 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Captopril [Modalidad: I - Autónoma]', forma: 'Tabletas 25 mg', dosis: '25 mg cada 8–12 horas', via: 'VO' },
+                { nombre: 'Clortalidona [Modalidad: C - Colaborativa]', forma: 'Tabletas 50 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Dapagliflozina [Modalidad: C - Colaborativa]', forma: 'Tabletas 10 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Empagliflozina [Modalidad: C - Colaborativa]', forma: 'Tabletas 10 mg / 25 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Enalapril [Modalidad: I - Autónoma]', forma: 'Tabletas 10 mg', dosis: '10 mg cada 12–24 horas', via: 'VO' },
+                { nombre: 'Eplerenona [Modalidad: C - Colaborativa]', forma: 'Tabletas 25 mg / 50 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Espironolactona [Modalidad: C - Colaborativa]', forma: 'Tabletas 25 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Felodipino [Modalidad: C - Colaborativa]', forma: 'Tabletas 5 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Hidralazina [Modalidad: I - Autónoma]', forma: 'Tabletas 10 mg / 50 mg', dosis: 'Según cifra tensional', via: 'VO' },
+                { nombre: 'Irbesartán [Modalidad: C - Colaborativa]', forma: 'Tabletas 150 mg / 300 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Labetalol [Modalidad: I - Autónoma]', forma: 'Tabletas 100 mg / 200 mg', dosis: 'Según protocolo obstétrico/hipertensivo', via: 'VO' },
+                { nombre: 'Lisinopril [Modalidad: C - Colaborativa]', forma: 'Tabletas 10 mg / 20 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Losartán [Modalidad: I - Autónoma]', forma: 'Tabletas 50 mg', dosis: '50 mg cada 12–24 horas', via: 'VO' },
+                { nombre: 'Metildopa [Modalidad: I - Autónoma]', forma: 'Tabletas 250 mg', dosis: '250 mg cada 8–12 horas', via: 'VO' },
+                { nombre: 'Metoprolol [Modalidad: C - Colaborativa]', forma: 'Tabletas 100 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Nifedipino [Modalidad: I - Autónoma]', forma: 'Cápsulas 10 mg / Comprimidos 30 mg', dosis: '30 mg cada 24 horas', via: 'VO' },
+                { nombre: 'Olmesartán [Modalidad: C - Colaborativa]', forma: 'Tabletas 20 mg / 40 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Perindopril [Modalidad: C - Colaborativa]', forma: 'Tabletas 4 mg / 8 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Prazosina [Modalidad: C - Colaborativa]', forma: 'Cápsulas 1 mg / 2 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Propranolol [Modalidad: C - Colaborativa]', forma: 'Tabletas 10 mg / 40 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Ramipril [Modalidad: C - Colaborativa]', forma: 'Tabletas 5 mg / 10 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Telmisartán [Modalidad: C - Colaborativa]', forma: 'Tabletas 40 mg / 80 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Trinitrato de glicerilo [Modalidad: C - Colaborativa]', forma: 'Parche transdérmico / Sublingual', dosis: 'Continuidad según esquema médico', via: 'Tópica' },
+                { nombre: 'Valsartán [Modalidad: C - Colaborativa]', forma: 'Tabletas 80 mg / 160 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Verapamilo [Modalidad: C - Colaborativa]', forma: 'Grageas 80 mg', dosis: 'Continuidad según esquema médico', via: 'VO' }
+            ],
+            'Grupo 4. Dermatología': [
+                { nombre: 'Aceite de almendras dulces [Modalidad: I - Autónoma]', forma: 'Solución tópica / Emoliente', dosis: 'Aplicar en piel íntegra cada 8–12 horas', via: 'Tópica' },
+                { nombre: 'Alantoína y alquitrán de hulla [Modalidad: I - Autónoma]', forma: 'Suspensión / Crema tópica', dosis: 'Aplicar en zona afectada cada 12–24 horas', via: 'Tópica' },
+                { nombre: 'Alantoína, alquitrán de hulla y clioquinol [Modalidad: I - Autónoma]', forma: 'Crema tópica', dosis: 'Aplicar capa fina cada 12 horas', via: 'Tópica' },
+                { nombre: 'Antralina [Modalidad: I - Autónoma]', forma: 'Pomada tópica', dosis: 'Aplicar según indicación dermatológica', via: 'Tópica' },
+                { nombre: 'Baño coloide [Modalidad: I - Autónoma]', forma: 'Polvo para baño / Solución', dosis: 'Disolver en agua tibia para baño calmante', via: 'Tópica' },
+                { nombre: 'Benzoato de bencilo [Modalidad: I - Autónoma]', forma: 'Emulsión dérmica 30%', dosis: 'Aplicar por las noches durante 3 días', via: 'Tópica' },
+                { nombre: 'Betametasona [Modalidad: I - Autónoma]', forma: 'Crema / Ungüento 0.05%', dosis: 'Aplicar capa fina cada 12 horas por 5 días', via: 'Tópica' },
+                { nombre: 'Clioquinol [Modalidad: I - Autónoma]', forma: 'Crema tópica 3%', dosis: 'Aplicar 2 a 3 veces al día', via: 'Tópica' },
+                { nombre: 'Fluocinolona [Modalidad: I - Autónoma]', forma: 'Crema 0.01%', dosis: 'Aplicar capa delgada cada 12 horas', via: 'Tópica' },
+                { nombre: 'Hidroquinona [Modalidad: I - Autónoma]', forma: 'Crema 2% / 4%', dosis: 'Aplicar por las noches en zona hiperpigmentada', via: 'Tópica' },
+                { nombre: 'Isoconazol [Modalidad: I - Autónoma]', forma: 'Crema 1%', dosis: 'Aplicar cada 24 horas', via: 'Tópica' },
+                { nombre: 'Miconazol [Modalidad: I - Autónoma]', forma: 'Crema 2%', dosis: 'Aplicar cada 12 horas', via: 'Tópica' },
+                { nombre: 'Óxido de zinc [Modalidad: I - Autónoma]', forma: 'Pasta tópica', dosis: 'Aplicar capa protectora cada 8 horas', via: 'Tópica' },
+                { nombre: 'Permetrina [Modalidad: I - Autónoma]', forma: 'Crema 5% / Loción', dosis: 'Aplicación única según protocolo', via: 'Tópica' },
+                { nombre: 'Sulfadiazina de plata [Modalidad: I - Autónoma]', forma: 'Crema 1%', dosis: 'Aplicar capa estéril cada 12–24 horas', via: 'Tópica' }
+            ],
+            'Grupo 5. Endocrinología y Metabolismo': [
+                { nombre: 'Atorvastatina [Modalidad: I - Autónoma]', forma: 'Tabletas 20 mg / 40 mg', dosis: '20 mg cada 24 horas por la noche', via: 'VO' },
+                { nombre: 'Bezafibrato [Modalidad: I - Autónoma]', forma: 'Tabletas 200 mg', dosis: '200 mg cada 12 horas después de alimentos', via: 'VO' },
+                { nombre: 'Calcio [Modalidad: C - Colaborativa]', forma: 'Comprimidos efervescentes / Tabletas', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Dapagliflozina [Modalidad: C - Colaborativa]', forma: 'Tabletas 10 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Empagliflozina [Modalidad: C - Colaborativa]', forma: 'Tabletas 10 mg / 25 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Ezetimiba [Modalidad: C - Colaborativa]', forma: 'Tabletas 10 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Ezetimiba-simvastatina [Modalidad: C - Colaborativa]', forma: 'Tabletas 10/20 mg o 10/40 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Glibenclamida [Modalidad: I - Autónoma]', forma: 'Tabletas 5 mg', dosis: '5 mg antes del desayuno', via: 'VO' },
+                { nombre: 'Glimepirida [Modalidad: C - Colaborativa]', forma: 'Tabletas 2 mg / 4 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Insulina humana [Modalidad: C - Colaborativa]', forma: 'Solución / Suspensión inyectable 100 UI/mL', dosis: 'Continuidad según esquema médico y glucemia', via: 'IM/SC' },
+                { nombre: 'Levotiroxina [Modalidad: C - Colaborativa]', forma: 'Tabletas 100 mcg', dosis: 'Continuidad en ayuno según esquema médico', via: 'VO' },
+                { nombre: 'Linagliptina [Modalidad: I - Autónoma]', forma: 'Tabletas 5 mg', dosis: '5 mg cada 24 horas', via: 'VO' },
+                { nombre: 'Metformina [Modalidad: I - Autónoma]', forma: 'Tabletas 850 mg', dosis: '850 mg cada 12 horas con alimentos', via: 'VO' },
+                { nombre: 'Pravastatina [Modalidad: I - Autónoma]', forma: 'Tabletas 10 mg / 20 mg', dosis: '10–20 mg cada 24 horas por la noche', via: 'VO' },
+                { nombre: 'Saxagliptina [Modalidad: C - Colaborativa]', forma: 'Tabletas 5 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Semaglutida [Modalidad: C - Colaborativa]', forma: 'Solución inyectable / Tabletas', dosis: 'Continuidad según esquema médico', via: 'IM/SC' },
+                { nombre: 'Sitagliptina [Modalidad: C - Colaborativa]', forma: 'Tabletas 100 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Rosuvastatina [Modalidad: C - Colaborativa]', forma: 'Tabletas 10 mg / 20 mg', dosis: 'Continuidad según esquema médico', via: 'VO' }
+            ],
+            'Grupo 6. Enfermedades Infecciosas y Parasitarias': [
+                { nombre: 'Albendazol [Modalidad: I - Autónoma]', forma: 'Tabletas 200 mg / Suspensión 20 mg/mL', dosis: '400 mg dosis única', via: 'VO' },
+                { nombre: 'Amoxicilina [Modalidad: I - Autónoma | Antibiótico DOF]', forma: 'Cápsulas 500 mg / Suspensión 250 mg/5 mL', dosis: '500 mg cada 8 horas por 7 días', via: 'VO' },
+                { nombre: 'Amoxicilina Ácido Clavulánico [Modalidad: C - Colaborativa | Antibiótico DOF]', forma: 'Tabletas 875/125 mg o 500/125 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Ampicilina [Modalidad: I - Autónoma | Antibiótico DOF]', forma: 'Cápsulas 500 mg / Suspensión', dosis: '500 mg cada 6 horas', via: 'VO' },
+                { nombre: 'Bencilpenicilina procaínica [Modalidad: I - Autónoma | Antibiótico DOF]', forma: 'Suspensión inyectable 800,000 UI', dosis: '800,000 UI IM cada 24 horas', via: 'IM/SC' },
+                { nombre: 'Bencilpenicilina procaínica con Bencilpenicilina cristalina [Modalidad: I | DOF]', forma: 'Suspensión inyectable 800,000 UI', dosis: '800,000 UI IM cada 24 horas', via: 'IM/SC' },
+                { nombre: 'Ciprofloxacino [Modalidad: C - Colaborativa | Antibiótico DOF]', forma: 'Tabletas 500 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Dicloxacilina [Modalidad: C, ERA/EPA | Antibiótico DOF]', forma: 'Cápsulas 500 mg', dosis: '500 mg cada 6 horas', via: 'VO' },
+                { nombre: 'Doxiciclina [Modalidad: C, ERA/EPA | Antibiótico DOF]', forma: 'Cápsulas / Tabletas 100 mg', dosis: '100 mg cada 12 horas', via: 'VO' },
+                { nombre: 'Eritromicina [Modalidad: I - Autónoma | Antibiótico DOF]', forma: 'Tabletas 500 mg / Suspensión', dosis: '500 mg cada 6–8 horas', via: 'VO' },
+                { nombre: 'Fosfomicina [Modalidad: C - Colaborativa | Antibiótico DOF]', forma: 'Granulado 3 g / Cápsulas 500 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Levofloxacino [Modalidad: C - Colaborativa | Antibiótico DOF]', forma: 'Tabletas 500 mg / 750 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Metronidazol [Modalidad: I - Autónoma | Antibiótico DOF]', forma: 'Tabletas 500 mg', dosis: '500 mg cada 8 horas', via: 'VO' },
+                { nombre: 'Nistatina [Modalidad: I - Autónoma]', forma: 'Suspensión oral 100,000 UI/mL', dosis: '4–6 mL cada 6 horas', via: 'VO' },
+                { nombre: 'Nitrofurantoína [Modalidad: I - Autónoma | Antibiótico DOF]', forma: 'Cápsulas 100 mg', dosis: '100 mg cada 6–8 horas', via: 'VO' },
+                { nombre: 'Trimetoprima-Sulfametoxazol [Modalidad: C, ERA/EPA | Antibiótico DOF]', forma: 'Tabletas 80/400 mg', dosis: '2 tabletas cada 12 horas', via: 'VO' }
+            ],
+            'Grupo 7. Enfermedades Inmunoalérgicas': [
+                { nombre: 'Clorfenamina [Modalidad: C, ERA/EPA]', forma: 'Tabletas 4 mg / Jarabe', dosis: '4 mg cada 8 horas', via: 'VO' },
+                { nombre: 'Loratadina [Modalidad: I - Autónoma]', forma: 'Tabletas 10 mg / Jarabe', dosis: '10 mg cada 24 horas', via: 'VO' }
+            ],
+            'Grupo 8. Gastroenterología': [
+                { nombre: 'Aluminio [Modalidad: I - Autónoma]', forma: 'Suspensión / Tabletas', dosis: 'Según sintomatología dispéptica', via: 'VO' },
+                { nombre: 'Aluminio y Magnesio [Modalidad: I - Autónoma]', forma: 'Suspensión oral / Tabletas masticables', dosis: '10–15 mL después de alimentos', via: 'VO' },
+                { nombre: 'Bismuto [Modalidad: I - Autónoma]', forma: 'Suspensión / Tabletas masticables', dosis: '30 mL cada 4–6 horas PRN', via: 'VO' },
+                { nombre: 'Butilhioscina o Hioscina [Modalidad: I - Autónoma]', forma: 'Grageas 10 mg', dosis: '10–20 mg cada 8 horas', via: 'VO' },
+                { nombre: 'Butilhioscina-Metamizol [Modalidad: I - Autónoma]', forma: 'Grageas 10/250 mg', dosis: '1 gragea cada 8 horas', via: 'VO' },
+                { nombre: 'Lactulosa [Modalidad: I - Autónoma]', forma: 'Jarabe 10 g/15 mL', dosis: '15–30 mL cada 12–24 horas', via: 'VO' },
+                { nombre: 'Loperamida [Modalidad: I - Autónoma]', forma: 'Tabletas 2 mg', dosis: '4 mg inicio, luego 2 mg post-evacuación', via: 'VO' },
+                { nombre: 'Magnesio [Modalidad: I - Autónoma]', forma: 'Suspensión oral', dosis: 'Según indicación', via: 'VO' },
+                { nombre: 'Metoclopramida [Modalidad: I - Autónoma]', forma: 'Tabletas 10 mg / Solución gotas', dosis: '10 mg cada 8 horas antes de alimentos', via: 'VO' },
+                { nombre: 'Misoprostol [Modalidad: I - Autónoma]', forma: 'Tabletas 200 mcg', dosis: 'Según protocolo clínico', via: 'VO' },
+                { nombre: 'Pantoprazol o Rabeprazol u Omeprazol [Modalidad: I - Autónoma]', forma: 'Cápsulas / Tabletas 20 mg o 40 mg', dosis: '1 cápsula/tableta cada 24 horas en ayuno', via: 'VO' },
+                { nombre: 'Plantago ovata-Senósidos A y B [Modalidad: I - Autónoma]', forma: 'Polvo para suspensión oral', dosis: '1 sobre en vaso de agua por la noche', via: 'VO' },
+                { nombre: 'Plántago psyllium [Modalidad: I - Autónoma]', forma: 'Polvo para suspensión oral', dosis: '1 cucharada en 250 mL de agua cada 12–24 horas', via: 'VO' },
+                { nombre: 'Polietilenglicol [Modalidad: I - Autónoma]', forma: 'Polvo para solución oral', dosis: '17 g disueltos en 240 mL cada 24 horas', via: 'VO' },
+                { nombre: 'Senósidos A-B [Modalidad: I - Autónoma]', forma: 'Tabletas 8.6 mg', dosis: '1–2 tabletas por la noche', via: 'VO' }
+            ],
+            'Grupo 9. Gineco-obstetricia': [
+                { nombre: 'Estrógenos conjugados [Modalidad: I - Autónoma]', forma: 'Crema vaginal / Grageas', dosis: 'Según indicación clínica', via: 'Tópica' },
+                { nombre: 'Metronidazol [Modalidad: I - Autónoma]', forma: 'Óvulos 500 mg / Tabletas 500 mg', dosis: '1 óvulo vaginal cada 24 horas por 10 días', via: 'Tópica' },
+                { nombre: 'Mifepristona [Modalidad: I - Autónoma]', forma: 'Tabletas 200 mg', dosis: 'Según lineamiento técnico vigente', via: 'VO' },
+                { nombre: 'Nistatina [Modalidad: I - Autónoma]', forma: 'Óvulos 100,000 UI', dosis: '1 óvulo vaginal cada 24 horas por 14 días', via: 'Tópica' },
+                { nombre: 'Nitrofural [Modalidad: C, ERA/EPA]', forma: 'Óvulos vaginales 6 mg', dosis: '1 óvulo cada 12–24 horas', via: 'Tópica' }
+            ],
+            'Grupo 10. Hematología': [
+                { nombre: 'Clopidogrel [Modalidad: C - Colaborativa]', forma: 'Tabletas 75 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Enoxaparina [Modalidad: C - Colaborativa]', forma: 'Solución inyectable 40 mg / 60 mg', dosis: 'Continuidad según esquema tromboprofiláctico', via: 'IM/SC' },
+                { nombre: 'Fitomenadiona [Modalidad: I - Autónoma]', forma: 'Solución inyectable / Tabletas', dosis: 'Según protocolo profiláctico', via: 'IM/SC' },
+                { nombre: 'Fumarato ferroso [Modalidad: I - Autónoma]', forma: 'Tabletas 200 mg', dosis: '1 tableta cada 24 horas', via: 'VO' },
+                { nombre: 'Sulfato ferroso [Modalidad: I - Autónoma]', forma: 'Tabletas 200 mg / Solución gotas', dosis: '1 tableta cada 24 horas', via: 'VO' }
+            ],
+            'Grupo 11. Intoxicaciones': [
+                { nombre: 'Carbón activado [Modalidad: I - Autónoma]', forma: 'Polvo para suspensión', dosis: 'Según protocolo de descontaminación', via: 'VO' }
+            ],
+            'Grupo 12. Nefrología y Urología': [
+                { nombre: 'Clortalidona [Modalidad: C - Colaborativa]', forma: 'Tabletas 50 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Espironolactona [Modalidad: C - Colaborativa]', forma: 'Tabletas 25 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Fenazopiridina [Modalidad: C - Colaborativa]', forma: 'Tabletas 100 mg', dosis: '100 mg cada 8 horas por 2 días', via: 'VO' },
+                { nombre: 'Furosemida [Modalidad: C - Colaborativa]', forma: 'Tabletas 40 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Hidroclorotiazida [Modalidad: I - Autónoma]', forma: 'Tabletas 25 mg', dosis: '25 mg cada 24 horas por la mañana', via: 'VO' }
+            ],
+            'Grupo 13. Neumología': [
+                { nombre: 'Ambroxol [Modalidad: I - Autónoma]', forma: 'Tabletas 30 mg / Solución', dosis: '30 mg cada 8 horas', via: 'VO' },
+                { nombre: 'Beclometasona, Dipropionato de [Modalidad: C, ERA/EPA]', forma: 'Suspensión en aerosol inhalador', dosis: '2 disparos cada 12 horas', via: 'Tópica' },
+                { nombre: 'Benzonatato [Modalidad: I - Autónoma]', forma: 'Perlas / Cápsulas 100 mg', dosis: '100 mg cada 8 horas (tragar entera)', via: 'VO' },
+                { nombre: 'Bromhexina [Modalidad: I - Autónoma]', forma: 'Tabletas 8 mg / Solución', dosis: '8 mg cada 8 horas', via: 'VO' },
+                { nombre: 'Dextrometorfano [Modalidad: I - Autónoma]', forma: 'Jarabe 300 mg/100 mL', dosis: '10 mL cada 6–8 horas', via: 'VO' },
+                { nombre: 'Salbutamol [Modalidad: C, ERA/EPA]', forma: 'Suspensión en aerosol / Solución nebulizar', dosis: '2 disparos cada 6–8 horas o PRN', via: 'Tópica' }
+            ],
+            'Grupo 14. Neurología': [
+                { nombre: 'Ácido valproico [Modalidad: C - Colaborativa]', forma: 'Cápsulas / Tabletas 250 mg o 500 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Carbamazepina [Modalidad: C - Colaborativa]', forma: 'Tabletas 200 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Fenitoína [Modalidad: C - Colaborativa]', forma: 'Tabletas / Cápsulas 100 mg', dosis: 'Continuidad según esquema médico', via: 'VO' },
+                { nombre: 'Valproato de magnesio [Modalidad: C - Colaborativa]', forma: 'Tabletas 200 mg / 500 mg', dosis: 'Continuidad según esquema médico', via: 'VO' }
+            ],
+            'Grupo 15. Oftalmología': [
+                { nombre: 'Cloranfenicol oftálmico [Modalidad: I - Autónoma | Antibiótico DOF]', forma: 'Solución oftálmica 5 mg/mL', dosis: '1–2 gotas cada 4–6 horas', via: 'Tópica' },
+                { nombre: 'Cloranfenicol-sulfacetamida sódica [Modalidad: C, ERA/EPA | Antibiótico DOF]', forma: 'Solución oftálmica', dosis: '1–2 gotas cada 4–6 horas', via: 'Tópica' },
+                { nombre: 'Eritromicina [Modalidad: I - Autónoma | Antibiótico DOF]', forma: 'Ungüento oftálmico 0.5%', dosis: 'Aplicar tira de 1 cm cada 8–12 horas', via: 'Tópica' },
+                { nombre: 'Hipromelosa [Modalidad: I - Autónoma]', forma: 'Solución oftálmica 0.5% / 2%', dosis: '1–2 gotas cada 6–8 horas', via: 'Tópica' },
+                { nombre: 'Lanolina y aceite mineral [Modalidad: I - Autónoma]', forma: 'Ungüento lubricante ocular', dosis: 'Aplicar por las noches', via: 'Tópica' },
+                { nombre: 'Neomicina, polimixina B y gramicidina [Modalidad: C, ERA/EPA | Antibiótico DOF]', forma: 'Solución oftálmica', dosis: '1–2 gotas cada 4–6 horas', via: 'Tópica' }
+            ],
+            'Grupo 16. Oncología (No aplica)': [
+                { nombre: 'No aplica para prescripción de Enfermería (DOF Cap. III)', forma: 'N/A', dosis: 'N/A', via: 'VO' }
+            ],
+            'Grupo 17. Otorrinolaringología': [
+                { nombre: 'Clorfenamina compuesta [Modalidad: I - Autónoma]', forma: 'Tabletas', dosis: '1 tableta cada 8 horas', via: 'VO' },
+                { nombre: 'Difenidol [Modalidad: I - Autónoma]', forma: 'Tabletas 25 mg', dosis: '25 mg cada 8 horas', via: 'VO' },
+                { nombre: 'Dimenhidrinato [Modalidad: I - Autónoma]', forma: 'Tabletas 50 mg', dosis: '50 mg cada 6–8 horas', via: 'VO' }
+            ],
+            'Grupo 18. Planificación Familiar': [
+                { nombre: 'Desogestrel y etinilestradiol [Modalidad: I - Autónoma]', forma: 'Tabletas ciclo 21/28 días', dosis: '1 tableta cada 24 horas', via: 'VO' },
+                { nombre: 'Levonorgestrel [Modalidad: I - Autónoma]', forma: 'Tabletas 0.75 mg / 1.5 mg', dosis: 'Según protocolo anticonceptivo', via: 'VO' },
+                { nombre: 'Noretisterona y estradiol [Modalidad: I - Autónoma]', forma: 'Solución inyectable 50/5 mg', dosis: '1 ampolleta IM mensual', via: 'IM/SC' },
+                { nombre: 'Noretisterona y etinilestradiol [Modalidad: I - Autónoma]', forma: 'Grageas ciclo 21/28 días', dosis: '1 gragea cada 24 horas', via: 'VO' }
+            ],
+            'Grupo 19. Psiquiatría (No aplica)': [
+                { nombre: 'No aplica para prescripción de Enfermería (DOF Cap. III)', forma: 'N/A', dosis: 'N/A', via: 'VO' }
+            ],
+            'Grupo 20. Reumatología y Traumatología': [
+                { nombre: 'Alopurinol [Modalidad: C, ERA/EPA]', forma: 'Tabletas 100 mg / 300 mg', dosis: 'Continuidad según esquema', via: 'VO' },
+                { nombre: 'Betametasona acetato de y betametasona fosfato disódico de [Modalidad: I]', forma: 'Suspensión inyectable', dosis: 'Según indicación clínica', via: 'IM/SC' },
+                { nombre: 'Dexametasona [Modalidad: I - Autónoma]', forma: 'Tabletas / Solución inyectable 8 mg/2 mL', dosis: 'Según indicación clínica', via: 'IM/SC' },
+                { nombre: 'Diclofenaco [Modalidad: I - Autónoma]', forma: 'Grageas 100 mg / Solución inyectable 75 mg', dosis: '100 mg VO cada 12–24 horas', via: 'VO' },
+                { nombre: 'Ketoprofeno [Modalidad: C, ERA/EPA]', forma: 'Cápsulas 100 mg', dosis: '100 mg cada 12 horas', via: 'VO' },
+                { nombre: 'Meloxicam [Modalidad: C, ERA/EPA]', forma: 'Tabletas 7.5 mg / 15 mg', dosis: '15 mg cada 24 horas', via: 'VO' },
+                { nombre: 'Naproxeno [Modalidad: I - Autónoma]', forma: 'Tabletas 250 mg / 500 mg', dosis: '250–500 mg cada 12 horas', via: 'VO' },
+                { nombre: 'Piroxicam [Modalidad: C, ERA/EPA]', forma: 'Cápsulas 20 mg', dosis: '20 mg cada 24 horas', via: 'VO' },
+                { nombre: 'Sulindaco [Modalidad: C, ERA/EPA]', forma: 'Tabletas 200 mg', dosis: '200 mg cada 12 horas', via: 'VO' }
+            ],
+            'Grupo 21. Soluciones Electrolíticas y Sustitutos del Plasma': [
+                { nombre: 'Electrolitos orales (Vida Suero Oral) [Modalidad: I - Autónoma]', forma: 'Sobre polvo para diluir en 1 Litro', dosis: 'A libre demanda / reposición tras evacuación', via: 'VO' }
+            ],
+            'Grupo 22. Vacunas, toxoides, inmunoglobulinas y antitoxinas': [
+                { nombre: 'Biológicos del Programa de Vacunación Universal [Modalidad: Programa Oficial]', forma: 'Biológico inyectable / oral según esquema', dosis: 'Conforme a Cartilla Nacional de Salud', via: 'IM/SC' }
+            ],
+            'Categoría VI. Nutriología': [
+                { nombre: 'Ácido fólico [Modalidad: I - Autónoma]', forma: 'Tabletas 0.4 mg / 5 mg', dosis: '1 tableta cada 24 horas', via: 'VO' },
+                { nombre: 'Ácido ascórbico (Vitamina C) [Modalidad: I - Autónoma]', forma: 'Tabletas 100 mg / 1 g', dosis: '1 tableta cada 24 horas', via: 'VO' },
+                { nombre: 'Caseinato de calcio [Modalidad: I - Autónoma]', forma: 'Polvo suplemento proteico', dosis: 'Según requerimiento nutricional', via: 'VO' },
+                { nombre: 'Complejo B [Modalidad: I - Autónoma]', forma: 'Tabletas (Tiamina, Piridoxina, Cianocobalamina)', dosis: '1 tableta cada 24 horas', via: 'VO' },
+                { nombre: 'Multivitaminas (polivitaminas) y minerales [Modalidad: I - Autónoma]', forma: 'Tabletas / Cápsulas', dosis: '1 tableta cada 24 horas', via: 'VO' },
+                { nombre: 'Piridoxina (Vitamina B6) [Modalidad: I - Autónoma]', forma: 'Tabletas 300 mg', dosis: '1 tableta cada 24 horas', via: 'VO' },
+                { nombre: 'Vitamina E [Modalidad: I - Autónoma]', forma: 'Cápsulas 400 UI', dosis: '1 cápsula cada 24 horas', via: 'VO' },
+                { nombre: 'Vitaminas A, C y D [Modalidad: I - Autónoma]', forma: 'Solución gotas pediátricas/adulto', dosis: 'Según grupo etario', via: 'VO' }
+            ]
+        },
+        med: {
+            'Analgésicos y Antiinflamatorios (AINEs / Opioides)': [
+                { nombre: 'Ketorolaco trometamina', forma: 'Solución inyectable 30 mg/mL / Tabletas 10 mg', dosis: '30 mg IV/IM cada 8 horas', via: 'IV' },
+                { nombre: 'Paracetamol', forma: 'Solución inyectable 1 g/100 mL / Tabletas 500 mg', dosis: '1 g IV cada 8 horas', via: 'IV' },
+                { nombre: 'Tramadol', forma: 'Solución inyectable 50 mg/mL / Cápsulas 50 mg', dosis: '50 mg diluido IV cada 8–12 horas', via: 'IV' }
+            ],
+            'Antibióticos (Sujetos a Receta Retenida DOF 27/05/2010)': [
+                { nombre: 'Ceftriaxona', forma: 'Solución inyectable 1 g (Frasco ámpula)', dosis: '1 g IV cada 12–24 horas', via: 'IV' },
+                { nombre: 'Amoxicilina / Ácido clavulánico', forma: 'Tabletas 875/125 mg', dosis: '1 tableta cada 12 horas', via: 'VO' },
+                { nombre: 'Levofloxacino', forma: 'Tabletas 500 mg / Solución IV 500 mg', dosis: '500 mg cada 24 horas', via: 'VO' }
+            ],
+            'Gastrointestinal y Antieméticos': [
+                { nombre: 'Omeprazol', forma: 'Solución inyectable 40 mg / Cápsulas 20 mg', dosis: '40 mg IV cada 24 horas', via: 'IV' },
+                { nombre: 'Ondansetrón', forma: 'Solución inyectable 8 mg/4 mL', dosis: '4–8 mg IV cada 8 horas PRN náusea', via: 'IV' }
+            ],
+            'Anticoagulantes y Cardiovasculares': [
+                { nombre: 'Enoxaparina sódica', forma: 'Jeringa prellenada 40 mg/0.4 mL', dosis: '40 mg Subcutánea cada 24 horas', via: 'IM/SC' },
+                { nombre: 'Losartán', forma: 'Tabletas 50 mg', dosis: '50 mg cada 12–24 horas', via: 'VO' }
+            ]
+        },
+        odo: {
+            'Analgésicos Odontológicos': [
+                { nombre: 'Ibuprofeno', forma: 'Tabletas 400 mg / 600 mg', dosis: '400 mg cada 8 horas', via: 'VO' }
+            ],
+            'Antibióticos Estomatológicos (DOF 27/05/2010)': [
+                { nombre: 'Clindamicina', forma: 'Cápsulas 300 mg', dosis: '300 mg cada 8 horas', via: 'VO' }
+            ]
+        }
+    };
+
+    let pacienteActual = null;
+    let currentRxItems = [];
+    let canvasMed, ctxMed, isDrawingMed = false, trazoMedOk = false;
+    let canvasRx, ctxRx, isDrawingRx = false, trazoRxOk = false;
+
+    function inicializarValoracionMedica() {
+        const sesion = verificarGuardiaPagina(false);
+        if (!sesion) return;
+
+        pacienteActual = obtenerPacienteActivo();
+        if (!pacienteActual) {
+            alert('Selecciona un paciente activo desde la consola.');
+            window.location.href = './index.html';
+            return;
+        }
+
+        pacienteActual.notasMedicas = pacienteActual.notasMedicas || [];
+        pacienteActual.recetasMedicas = pacienteActual.recetasMedicas || [];
+
+        document.getElementById('hdr-pac-med').innerText = `${pacienteActual.nombre} (${pacienteActual.id}) • ${pacienteActual.edad} años`;
+        document.getElementById('badge-rol-medico').innerText = `${sesion.nombre} • ${sesion.rol.toUpperCase()}`;
+
+        const esMedicoOAdmin = esGestorMaestro() || sesion.rol === 'medico';
+        if (!esMedicoOAdmin) {
+            document.getElementById('banner-solo-lectura').classList.remove('hidden');
+            document.getElementById('contenedor-form-nota-med').classList.add('hidden');
+            document.getElementById('rx-area-select').value = 'enf';
+            document.getElementById('rx-area-select').disabled = true;
+            cambiarVistaMed('receta');
+        } else {
+            document.getElementById('rx-area-select').value = 'med';
+            document.getElementById('med-val-doctor').value = sesion.nombre || '';
+            document.getElementById('med-val-cedula').value = sesion.cedula || '';
+            document.getElementById('med-val-rfc').value = appState.profesional?.rfc || '';
+            cargarBorradorMedico();
+            recargarSignosEnfermeriaManual();
+        }
+
+        actualizarGruposFarmacos();
+        initCanvasFirma('sigMedCanvas', 'med');
+        initCanvasFirma('sigRxCanvas', 'rx');
+        renderRxTable();
+        renderHistorialMedico();
+        window.MUVIEL_CLOUD?.marcarEstado?.(navigator.onLine ? 'ok' : 'offline');
+        if (navigator.onLine) window.MUVIEL_CLOUD?.sincronizarPendientes?.();
+    }
+
+    window.addEventListener('DOMContentLoaded', inicializarValoracionMedica);
+    window.addEventListener('pageshow', () => {
+        const sesion = verificarGuardiaPagina(false);
+        if (!sesion) return;
+        pacienteActual = obtenerPacienteActivo() || pacienteActual;
+        if (pacienteActual) {
+            document.getElementById('hdr-pac-med').innerText = `${pacienteActual.nombre} (${pacienteActual.id}) • ${pacienteActual.edad} años`;
+            renderHistorialMedico();
+        }
+        if (navigator.onLine) window.MUVIEL_CLOUD?.sincronizarPendientes?.();
+    });
+
+    function cambiarVistaMed(vista) {
+        ['nota', 'receta', 'historial'].forEach(v => {
+            document.getElementById(`sec-med-${v}`).classList.toggle('hidden', v !== vista);
+            document.getElementById(`tab-med-${v}`).className = v === vista
+                ? 'px-4 py-2 rounded-xl bg-clinical-petrol text-white font-bold shadow-xs'
+                : 'px-4 py-2 rounded-xl bg-white text-slate-700 border border-slate-200 font-bold hover:bg-slate-50';
+        });
+        if (vista === 'nota') setTimeout(() => resizeCanvasFirma('sigMedCanvas', 'med'), 60);
+        if (vista === 'receta') setTimeout(() => resizeCanvasFirma('sigRxCanvas', 'rx'), 60);
+        if (vista === 'historial') renderHistorialMedico();
+    }
+
+    function recargarSignosEnfermeriaManual() {
+        const banner = document.getElementById('banner-alerta-signos-med');
+        const txt = document.getElementById('texto-alerta-signos-med');
+        const ult = (pacienteActual.signos24h || [])[0];
+        if (!ult) {
+            banner.className = 'p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 bg-slate-50 border-slate-200';
+            txt.innerText = 'Sin registros previos de enfermería. Captura los signos vitales directamente.';
+            return;
+        }
+        const tsRef = Number(ult.timestamp) || (typeof ult.id === 'number' ? ult.id : Date.parse(ult.fecha || ''));
+        const diffMin = Number.isFinite(tsRef) && tsRef > 0 ? Math.round((Date.now() - tsRef) / 60000) : null;
+        document.getElementById('med-val-ta').value = ult.ta || '';
+        document.getElementById('med-val-fc').value = ult.fc || '';
+        document.getElementById('med-val-fr').value = ult.fr || '';
+        document.getElementById('med-val-temp').value = ult.temp || '';
+        document.getElementById('med-val-spo2').value = ult.spo2 || '';
+        document.getElementById('med-val-eva').value = ult.eva || '';
+        document.getElementById('med-val-glucemia').value = ult.glu || '';
+
+        if (diffMin === null) {
+            banner.className = 'p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 bg-slate-50 border-slate-200 text-slate-700';
+            txt.innerHTML = '<i class="fa-solid fa-clock text-slate-500 mr-1"></i> Signos importados de Enfermería (hora exacta no disponible para validar vigencia).';
+        } else if (diffMin <= 60) {
+            banner.className = 'p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 bg-emerald-50 border-emerald-300 text-emerald-900';
+            txt.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i> Signos importados de Enfermería hace <strong>${diffMin} min</strong> (Vigentes &le; 60 min).`;
+        } else {
+            banner.className = 'p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 bg-amber-50 border-amber-300 text-amber-900';
+            txt.innerHTML = `<i class="fa-solid fa-clock text-amber-600 mr-1"></i> Último registro de enfermería hace <strong>${diffMin} min</strong> (&gt; 60 min). Se recomienda re-valorar.`;
+        }
+    }
+
+    function inyectarInterpretacionSignos() {
+        const ta = document.getElementById('med-val-ta').value || '120/80';
+        const fc = parseInt(document.getElementById('med-val-fc').value, 10) || 78;
+        const fr = parseInt(document.getElementById('med-val-fr').value, 10) || 18;
+        const temp = parseFloat(document.getElementById('med-val-temp').value) || 36.5;
+        const spo2 = parseInt(document.getElementById('med-val-spo2').value, 10) || 98;
+
+        const estadoCardio = fc > 100 ? 'taquicárdico' : (fc < 60 ? 'bradicárdico' : 'normocárdico');
+        const estadoTerm = temp >= 38 ? 'febril' : 'afebril';
+        const estadoSat = spo2 < 92 ? 'con hipoxemia leve/moderada' : 'adecuada saturación al aire ambiente';
+
+        const texto = `Paciente consciente, orientado, ${estadoTerm} (${temp}°C), ${estadoCardio} (${fc} lpm), eupneico (${fr} rpm), T/A ${ta} mmHg, con ${estadoSat} (SpO2 ${spo2}%). Campos pulmonares ventilados, abdomen depresible sin datos de irritación peritoneal, extremidades íntegras con buen llenado capilar.`;
+
+        const campo = document.getElementById('med-val-exploracion');
+        campo.value = campo.value ? `${campo.value}\n${texto}` : texto;
+        autoGuardarBorradorMedico();
+    }
+
+    function autoGuardarBorradorMedico() {
+        if (!pacienteActual) return;
+        const borrador = {
+            motivo: document.getElementById('med-val-motivo').value,
+            antecedentes: document.getElementById('med-val-antecedentes').value,
+            padecimiento: document.getElementById('med-val-padecimiento').value,
+            exploracion: document.getElementById('med-val-exploracion').value,
+            dx: document.getElementById('med-val-dx').value,
+            pronostico: document.getElementById('med-val-pronostico').value,
+            laboratorios: document.getElementById('med-val-laboratorios').value,
+            plan: document.getElementById('med-val-plan').value
+        };
+        localStorage.setItem(`muviel_borrador_med_${pacienteActual.id}`, JSON.stringify(borrador));
+        document.getElementById('estado-borrador-med').innerText = 'Borrador guardado ' + new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function cargarBorradorMedico() {
+        const raw = localStorage.getItem(`muviel_borrador_med_${pacienteActual.id}`);
+        if (!raw) return;
+        try {
+            const b = JSON.parse(raw);
+            document.getElementById('med-val-motivo').value = b.motivo || '';
+            document.getElementById('med-val-antecedentes').value = b.antecedentes || '';
+            document.getElementById('med-val-padecimiento').value = b.padecimiento || '';
+            document.getElementById('med-val-exploracion').value = b.exploracion || '';
+            document.getElementById('med-val-dx').value = b.dx || '';
+            if (b.pronostico) document.getElementById('med-val-pronostico').value = b.pronostico;
+            document.getElementById('med-val-laboratorios').value = b.laboratorios || '';
+            document.getElementById('med-val-plan').value = b.plan || '';
+        } catch (e) {}
+    }
+
+    function descartarBorradorMedico() {
+        localStorage.removeItem(`muviel_borrador_med_${pacienteActual.id}`);
+        ['motivo', 'antecedentes', 'padecimiento', 'exploracion', 'dx', 'laboratorios', 'plan'].forEach(k => {
+            document.getElementById(`med-val-${k}`).value = '';
+        });
+        document.getElementById('estado-borrador-med').innerText = 'Borrador descartado';
+    }
+
+    function initCanvasFirma(canvasId, tipo) {
+        const c = document.getElementById(canvasId);
+        if (!c) return;
+        const context = c.getContext('2d');
+        if (tipo === 'med') { canvasMed = c; ctxMed = context; }
+        else { canvasRx = c; ctxRx = context; }
+
+        resizeCanvasFirma(canvasId, tipo);
+        window.addEventListener('resize', () => resizeCanvasFirma(canvasId, tipo));
+
+        const getPos = (e) => {
+            const rect = c.getBoundingClientRect();
+            const t = e.touches ? e.touches[0] : e;
+            return {
+                x: (t.clientX - rect.left) * (c.width / rect.width),
+                y: (t.clientY - rect.top) * (c.height / rect.height)
+            };
+        };
+
+        const start = (e) => {
+            e.preventDefault();
+            if (tipo === 'med') { isDrawingMed = true; trazoMedOk = true; }
+            else { isDrawingRx = true; trazoRxOk = true; }
+            const p = getPos(e);
+            context.beginPath();
+            context.moveTo(p.x, p.y);
+        };
+        const move = (e) => {
+            const activo = tipo === 'med' ? isDrawingMed : isDrawingRx;
+            if (!activo) return;
+            e.preventDefault();
+            const p = getPos(e);
+            context.lineTo(p.x, p.y);
+            context.stroke();
+        };
+        const stop = (e) => {
+            const activo = tipo === 'med' ? isDrawingMed : isDrawingRx;
+            if (!activo) return;
+            e.preventDefault();
+            context.closePath();
+            if (tipo === 'med') isDrawingMed = false;
+            else isDrawingRx = false;
+        };
+
+        c.addEventListener('mousedown', start);
+        c.addEventListener('mousemove', move);
+        c.addEventListener('mouseup', stop);
+        c.addEventListener('mouseleave', stop);
+        c.addEventListener('touchstart', start, { passive: false });
+        c.addEventListener('touchmove', move, { passive: false });
+        c.addEventListener('touchend', stop, { passive: false });
+    }
+
+    function resizeCanvasFirma(canvasId, tipo) {
+        const c = document.getElementById(canvasId);
+        if (!c) return;
+        const rect = c.getBoundingClientRect();
+        if (rect.width === 0) return;
+        c.width = rect.width;
+        c.height = rect.height;
+        const context = tipo === 'med' ? ctxMed : ctxRx;
+        context.lineWidth = 2.5;
+        context.lineCap = 'round';
+        context.strokeStyle = '#0b2936';
+    }
+
+    function limpiarFirmaMedica() {
+        if (ctxMed && canvasMed) ctxMed.clearRect(0, 0, canvasMed.width, canvasMed.height);
+        trazoMedOk = false;
+    }
+
+    function clearRxSignature() {
+        if (ctxRx && canvasRx) ctxRx.clearRect(0, 0, canvasRx.width, canvasRx.height);
+        trazoRxOk = false;
+    }
+
+    async function firmarYGuardarValoracionMedica(e) {
+        e.preventDefault();
+        const sesion = obtenerSesionActual() || {};
+        if (!esGestorMaestro() && sesion.rol !== 'medico') {
+            alert('⛔ Solo personal médico acreditado puede asentar valoraciones médicas.');
+            return;
+        }
+        if (!trazoMedOk) {
+            alert('Estampa tu firma autógrafa digital antes de asentar la nota.');
+            return;
+        }
+
+        const folio = 'VMED-' + Date.now();
+        const fecha = new Date().toLocaleString('es-MX');
+        const doctor = document.getElementById('med-val-doctor').value.trim();
+        const cedula = document.getElementById('med-val-cedula').value.trim();
+        const dx = document.getElementById('med-val-dx').value.trim();
+        const plan = document.getElementById('med-val-plan').value.trim();
+        const huella = await generarHashSHA256(`${folio}|${pacienteActual.id}|${cedula}|${dx}|${plan}|${fecha}`);
+
+        pacienteActual.notasMedicas.unshift({
+            id: folio,
+            fecha,
+            medicoNombre: doctor,
+            medicoCedula: cedula,
+            medicoRfc: document.getElementById('med-val-rfc').value.trim().toUpperCase(),
+            especialidad: document.getElementById('med-val-especialidad').value.trim(),
+            signos: {
+                ta: document.getElementById('med-val-ta').value,
+                fc: document.getElementById('med-val-fc').value,
+                fr: document.getElementById('med-val-fr').value,
+                temp: document.getElementById('med-val-temp').value,
+                spo2: document.getElementById('med-val-spo2').value,
+                eva: document.getElementById('med-val-eva').value,
+                glucemia: document.getElementById('med-val-glucemia').value
+            },
+            motivo: document.getElementById('med-val-motivo').value.trim(),
+            antecedentes: document.getElementById('med-val-antecedentes').value.trim(),
+            padecimiento: document.getElementById('med-val-padecimiento').value.trim(),
+            exploracion: document.getElementById('med-val-exploracion').value.trim(),
+            dx,
+            pronostico: document.getElementById('med-val-pronostico').value,
+            laboratorios: document.getElementById('med-val-laboratorios').value.trim(),
+            plan,
+            firmaImagen: canvasMed.toDataURL('image/png'),
+            huellaSHA256: huella
+        });
+
+        guardarStorage();
+        descartarBorradorMedico();
+        limpiarFirmaMedica();
+        renderHistorialMedico();
+        alert(`✅ Valoración Médica asentada y sellada (NOM-004).\nFolio: ${folio}`);
+        cambiarVistaMed('historial');
+    }
+
+    function actualizarGruposFarmacos() {
+        const area = document.getElementById('rx-area-select').value;
+        const grupos = Object.keys(VADEMECUM_ART28[area] || {});
+        const selGrupo = document.getElementById('rx-select-grupo');
+        selGrupo.innerHTML = '<option value="">-- Seleccionar Familia Terapéutica --</option>' +
+            grupos.map(g => `<option value="${g}">${g}</option>`).join('');
+        document.getElementById('rx-select-farmaco').innerHTML = '<option value="">-- Primero elija una familia --</option>';
+    }
+
+    function onGrupoFarmacoChange() {
+        const area = document.getElementById('rx-area-select').value;
+        const grupo = document.getElementById('rx-select-grupo').value;
+        const lista = (VADEMECUM_ART28[area] && VADEMECUM_ART28[area][grupo]) || [];
+        const selFarm = document.getElementById('rx-select-farmaco');
+        selFarm.innerHTML = '<option value="">-- Seleccionar Fármaco Oficial --</option>' +
+            lista.map((f, idx) => `<option value="${idx}">${f.nombre} (${f.forma})</option>`).join('');
+    }
+
+    function onFarmacoSelectChange() {
+        const area = document.getElementById('rx-area-select').value;
+        const grupo = document.getElementById('rx-select-grupo').value;
+        const idx = document.getElementById('rx-select-farmaco').value;
+        const f = VADEMECUM_ART28[area]?.[grupo]?.[idx];
+        if (!f) return;
+        document.getElementById('rx-med-name').value = f.nombre;
+        document.getElementById('rx-med-forma').value = f.forma;
+        document.getElementById('rx-med-dosis').value = f.dosis;
+        document.getElementById('rx-med-via').value = f.via;
+    }
+
+    function addMedicationToRx() {
+        const nombre = document.getElementById('rx-med-name').value.trim();
+        const forma = document.getElementById('rx-med-forma').value.trim();
+        const dosis = document.getElementById('rx-med-dosis').value.trim();
+        const via = document.getElementById('rx-med-via').value;
+        const tiempo = document.getElementById('rx-med-tiempo').value.trim();
+        if (!nombre || !dosis || !tiempo) {
+            alert('Completa medicamento, dosis y duración.');
+            return;
+        }
+        currentRxItems.push({ nombre, forma, dosis, via, tiempo });
+        document.getElementById('rx-med-name').value = '';
+        document.getElementById('rx-med-forma').value = '';
+        document.getElementById('rx-med-dosis').value = '';
+        document.getElementById('rx-med-tiempo').value = '';
+        renderRxTable();
+    }
+
+    function removeRxItem(i) {
+        currentRxItems.splice(i, 1);
+        renderRxTable();
+    }
+
+    function renderRxTable() {
+        const tbody = document.getElementById('rxTableBody');
+        if (currentRxItems.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-400">Aún no se agregan medicamentos a esta receta.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = currentRxItems.map((it, idx) => `
+            <tr>
+                <td class="p-2.5 text-center font-mono font-bold">${idx + 1}</td>
+                <td class="p-2.5"><strong>${it.nombre}</strong><br><span class="text-[11px] text-slate-500">${it.forma}</span></td>
+                <td class="p-2.5">${it.dosis} • <strong>${it.via}</strong></td>
+                <td class="p-2.5">${it.tiempo}</td>
+                <td class="p-2.5 text-center"><button type="button" onclick="removeRxItem(${idx})" class="text-rose-600 font-bold">✕</button></td>
+            </tr>
+        `).join('');
+    }
+
+    async function guardarRecetaCompleta() {
+        if (currentRxItems.length === 0) {
+            alert('Agrega al menos un medicamento a la receta.');
+            return;
+        }
+        if (!trazoRxOk) {
+            alert('Estampa tu firma autógrafa digital en el recuadro antes de emitir la receta.');
+            return;
+        }
+
+        const sesion = obtenerSesionActual() || {};
+        const folio = 'RX-' + Date.now();
+        const fecha = new Date().toLocaleString('es-MX');
+        const area = document.getElementById('rx-area-select').value;
+        const resumen = currentRxItems.map(i => `${i.nombre} ${i.forma} (${i.dosis})`).join('; ');
+        const huella = await generarHashSHA256(`${folio}|${pacienteActual.id}|${sesion.cedula}|${resumen}|${fecha}`);
+
+        const nuevaRx = {
+            id: folio,
+            fecha,
+            areaPrescriptora: area,
+            prescriptorNombre: sesion.nombre || 'Profesional Salud',
+            prescriptorCedula: sesion.cedula || '---',
+            cedulaEsp: document.getElementById('rx-cedula-esp').value.trim(),
+            rfcPro: document.getElementById('rx-rfc-pro').value.trim().toUpperCase(),
+            escuela: document.getElementById('rx-escuela').value.trim(),
+            domicilio: document.getElementById('rx-domicilio').value.trim(),
+            incluyeAntibioticos: document.getElementById('rx-antibioticos-toggle').checked,
+            indicacionesGral: document.getElementById('rx-indicaciones-gral').value.trim(),
+            items: [...currentRxItems],
+            firmaImagen: canvasRx.toDataURL('image/png'),
+            huellaSHA256: huella
+        };
+
+        pacienteActual.recetasMedicas.unshift(nuevaRx);
+
+        if (document.getElementById('rx-sync-cardex').checked) {
+            pacienteActual.medicamentos = pacienteActual.medicamentos || [];
+            currentRxItems.forEach((it, idx) => {
+                pacienteActual.medicamentos.unshift({
+                    id: `MED-RX-${Date.now()}-${idx}`,
+                    nombre: `${it.nombre} ${it.forma} [${folio}]`,
+                    dosis: it.dosis,
+                    via: it.via,
+                    presentacion: 'Unidosis',
+                    fechaInicio: new Date().toISOString().split('T')[0],
+                    diasTotales: 7,
+                    horarios: ['08:00', '20:00'],
+                    stock: 0,
+                    administraciones: [],
+                    rams: []
+                });
+            });
+        }
+
+        guardarStorage();
+        currentRxItems = [];
+        document.getElementById('rx-indicaciones-gral').value = '';
+        clearRxSignature();
+        renderRxTable();
+        renderHistorialMedico();
+        alert(`✅ Receta emitida y sellada (${folio}).`);
+        cambiarVistaMed('historial');
+    }
+
+    function imprimirRecetaNormativaPDF(rxId) {
+        const rx = (pacienteActual.recetasMedicas || []).find(r => r.id === rxId);
+        if (!rx) return;
+
+        const generarBloqueReceta = (etiquetaCopia) => `
+            <div class="border-2 border-slate-800 p-5 space-y-3 mb-6">
+                <div class="flex justify-between items-start border-b-2 border-slate-800 pb-2.5">
+                    <div>
+                        <h1 class="text-base font-black uppercase">${rx.prescriptorNombre}</h1>
+                        <p>Cédula Prof.: <strong>${rx.prescriptorCedula}</strong> ${rx.cedulaEsp ? `• Céd. Esp.: <strong>${rx.cedulaEsp}</strong>` : ''} ${rx.rfcPro ? `• RFC: <strong>${rx.rfcPro}</strong>` : ''}</p>
+                        <p>Institución Educativa: ${rx.escuela}</p>
+                        <p>${rx.domicilio}</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="px-2 py-0.5 bg-slate-800 text-white font-bold text-[10px] uppercase">${etiquetaCopia}</span>
+                        <p class="font-mono font-bold mt-1">FOLIO: ${rx.id}</p>
+                        <p>Fecha: ${rx.fecha}</p>
+                    </div>
+                </div>
+                <div class="bg-slate-100 p-2 border border-slate-300">
+                    <p><strong>Paciente:</strong> ${pacienteActual.nombre} • <strong>Edad:</strong> ${pacienteActual.edad} años • <strong>Expediente:</strong> ${pacienteActual.id}</p>
+                    <p><strong>Diagnóstico:</strong> ${pacienteActual.dx} • <strong>Alergias:</strong> ${pacienteActual.alergias || 'Ninguna'}</p>
+                </div>
+                <div class="space-y-1.5 py-1">
+                    <p class="font-bold uppercase underline">Rp / Prescripción Farmacológica (Denominación Genérica):</p>
+                    ${rx.items.map((it, i) => `
+                        <div class="pl-2 border-l-2 border-slate-400">
+                            <p><strong>${i + 1}. ${it.nombre}</strong> — ${it.forma}</p>
+                            <p>Indicación: ${it.dosis} • Vía: ${it.via} • Duración: ${it.tiempo}</p>
+                        </div>
+                    `).join('')}
+                </div>
+                ${rx.indicacionesGral ? `<div class="border-t pt-1.5"><p><strong>Indicaciones Higiénico-Dietéticas:</strong> ${rx.indicacionesGral}</p></div>` : ''}
+                <div class="pt-4 flex justify-between items-end">
+                    <div class="text-[8.5pt] font-mono text-slate-500 max-w-md break-all">
+                        Sello NOM-024 (SHA-256): ${rx.huellaSHA256}
+                    </div>
+                    <div class="text-center w-52">
+                        ${rx.firmaImagen ? `<img src="${rx.firmaImagen}" class="max-h-14 mx-auto">` : ''}
+                        <div class="border-t border-slate-800 pt-1">
+                            <p class="font-bold">${rx.prescriptorNombre}</p>
+                            <p class="text-[9pt]">Firma del Prescriptor</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        const area = document.getElementById('area-impresion-receta');
+        area.innerHTML = rx.incluyeAntibioticos
+            ? generarBloqueReceta('ORIGINAL — FARMACIA (RETENCIÓN ANTIBIÓTICOS DOF)') + generarBloqueReceta('COPIA — PACIENTE / EXPEDIENTE')
+            : generarBloqueReceta('ORIGINAL — PACIENTE / EXPEDIENTE');
+
+        window.print();
+    }
+
+    function renderHistorialMedico() {
+        const notas = pacienteActual.notasMedicas || [];
+        const recetas = pacienteActual.recetasMedicas || [];
+        document.getElementById('cnt-notas-med').innerText = notas.length + recetas.length;
+
+        const contRx = document.getElementById('lista-recetas-emitidas');
+        contRx.innerHTML = recetas.length === 0
+            ? '<div class="glass-card p-5 rounded-2xl text-slate-400">Sin recetas emitidas en este expediente.</div>'
+            : recetas.map(r => `
+                <div class="glass-card p-5 rounded-2xl shadow-xs space-y-2.5">
+                    <div class="flex flex-wrap justify-between items-center border-b border-slate-200 pb-2 gap-2">
+                        <div>
+                            <span class="font-mono font-bold text-brand-700">${r.id} • ${r.fecha}</span>
+                            <p class="font-bold text-slate-900">${r.prescriptorNombre} (Céd. ${r.prescriptorCedula})</p>
+                        </div>
+                        <button type="button" onclick="imprimirRecetaNormativaPDF('${r.id}')" class="px-3.5 py-1.5 rounded-xl bg-clinical-petrol text-white font-bold">
+                            <i class="fa-solid fa-print mr-1"></i> Imprimir Receta
+                        </button>
+                    </div>
+                    <ul class="space-y-1 text-slate-700">
+                        ${r.items.map((it, i) => `<li><strong>${i + 1}. ${it.nombre} (${it.forma}):</strong> ${it.dosis} • ${it.via} (${it.tiempo})</li>`).join('')}
+                    </ul>
+                    <p class="text-[10px] font-mono text-slate-400 break-all">SHA-256: ${r.huellaSHA256}</p>
+                </div>
+            `).join('');
+
+        const contNotas = document.getElementById('lista-notas-medicas-asentadas');
+        contNotas.innerHTML = notas.length === 0
+            ? '<div class="glass-card p-5 rounded-2xl text-slate-400">Sin notas de valoración médica asentadas.</div>'
+            : notas.map(n => `
+                <div class="glass-card p-5 rounded-2xl shadow-xs space-y-2">
+                    <div class="flex flex-wrap justify-between items-center border-b border-slate-200 pb-2">
+                        <div>
+                            <span class="font-mono font-bold text-brand-700">${n.id} • ${n.fecha}</span>
+                            <p class="font-bold text-slate-900">${n.medicoNombre} (Céd. ${n.medicoCedula} • ${n.especialidad})</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">NOM-004 Sellada</span>
+                    </div>
+                    <p><strong>Motivo:</strong> ${n.motivo} | <strong>Signos:</strong> T/A ${n.signos?.ta || '--'}, FC ${n.signos?.fc || '--'}, Temp ${n.signos?.temp || '--'}°C, SpO2 ${n.signos?.spo2 || '--'}%</p>
+                    <p><strong>Padecimiento Actual:</strong> ${n.padecimiento}</p>
+                    <p><strong>Exploración Física:</strong> ${n.exploracion}</p>
+                    <p><strong>Diagnóstico (CIE-10):</strong> ${n.dx} • <strong>Pronóstico:</strong> ${n.pronostico}</p>
+                    <p><strong>Plan de Manejo:</strong> ${n.plan}</p>
+                    <p class="text-[10px] font-mono text-slate-400 break-all">SHA-256: ${n.huellaSHA256}</p>
+                </div>
+            `).join('');
+    }
+</script>
+</body>
+</html>

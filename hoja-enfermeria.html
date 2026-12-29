@@ -1,0 +1,2805 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MUVIEL • Hoja de Enfermería 24h y Cuidados Continuos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="./muviel-core.js"></script>
+    <script>
+        tailwind.config = window.MUVIEL_TAILWIND_CONFIG;
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .glass-card {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(203, 213, 225, 0.85);
+        }
+        #svg-anatomia-3d {
+            transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .pulse-node {
+            transition: transform 0.2s ease;
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+        .pulse-node:hover {
+            transform: scale(1.25);
+        }
+    </style>
+</head>
+<body class="bg-clinical-mist text-slate-800 font-sans min-h-screen flex flex-col">
+
+<!-- BARRA SUPERIOR (ANCLA AZUL PETRÓLEO) -->
+<header class="bg-clinical-petrol text-white shadow-md sticky top-0 z-30 border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+  <button type="button" onclick="window.MUVIEL_NAV?.regresar('index.html')" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition" title="Regresar">
+    <i class="fa-solid fa-arrow-left"></i>
+</button>     
+            <div>
+                <h1 class="font-extrabold text-sm sm:text-base leading-none tracking-wide">MUVIEL • Hoja de Enfermería 24 Horas</h1>
+                <p id="hdr-pac-sub" class="text-[11px] text-brand-100 mt-0.5">Corte 00:00 – 24:00 h • NOM-004 / NOM-019 / NOM-022</p>
+            </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span id="badge-semaforo-hoja" class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-300/40 text-emerald-100 font-bold">
+    Semáforo: Estable
+</span>
+<span id="badge-turno-ventana" class="px-3 py-1 rounded-full bg-sky-500/20 border border-sky-300/40 text-sky-100 font-mono font-bold">
+    Turno: --
+</span>
+            <span id="hdr-alergia-pill" class="hidden px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-200 font-bold">
+                <i class="fa-solid fa-triangle-exclamation mr-1"></i> <span id="hdr-alergia-txt">---</span>
+            </span>
+            <button type="button" onclick="abrirModalSOP()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold flex items-center gap-1.5">
+                <i class="fa-solid fa-book-medical text-brand-500"></i> Protocolos SOP EBE (24)
+            </button>
+  <button type="button" onclick="window.MUVIEL_NAV?.ir('index.html')" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold">
+    Expediente
+</button>          
+        </div>
+    </div>
+</header>
+
+<main class="max-w-7xl mx-auto w-full p-4 sm:p-6 flex-grow space-y-5">
+
+    <!-- NAVEGACIÓN DE LAS 5 ÁREAS CLÍNICAS DE ENFERMERÍA -->
+    <div class="flex flex-wrap gap-2 text-xs">
+        <button type="button" onclick="cambiarAreaEnf('hoja24')" id="tab-enf-hoja24" class="px-3.5 py-2 rounded-xl bg-clinical-petrol text-white font-bold shadow-xs">
+            <i class="fa-solid fa-chart-line text-brand-500 mr-1"></i> 1. Gráfico de Control 00–24h
+        </button>
+        <button type="button" onclick="cambiarAreaEnf('cardex')" id="tab-enf-cardex" class="px-3.5 py-2 rounded-xl bg-white text-slate-700 border border-slate-200 font-bold hover:bg-slate-50">
+            <i class="fa-solid fa-pills text-brand-600 mr-1"></i> 2. Cardex y Horarios
+        </button>
+        <button type="button" onclick="cambiarAreaEnf('dispositivos')" id="tab-enf-dispositivos" class="px-3.5 py-2 rounded-xl bg-white text-slate-700 border border-slate-200 font-bold hover:bg-slate-50">
+            <i class="fa-solid fa-syringe text-slate-600 mr-1"></i> 3. Dispositivos 3D (NOM-022)
+        </button>
+        <button type="button" onclick="cambiarAreaEnf('heridas')" id="tab-enf-heridas" class="px-3.5 py-2 rounded-xl bg-white text-slate-700 border border-slate-200 font-bold hover:bg-slate-50">
+            <i class="fa-solid fa-bandage text-rose-600 mr-1"></i> 4. Heridas PUSH y SIVED
+        </button>
+        <button type="button" onclick="cambiarAreaEnf('soapie')" id="tab-enf-soapie" class="px-3.5 py-2 rounded-xl bg-white text-slate-700 border border-slate-200 font-bold hover:bg-slate-50">
+            <i class="fa-solid fa-notes-medical text-brand-600 mr-1"></i> 5. Escalas y Notas SOAPIE
+        </button>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- ÁREA 1: HOJA 24H (CORTE 00:00 - 24:00) Y GRÁFICO DE CONTROL         -->
+    <!-- =================================================================== -->
+    <section id="area-enf-hoja24" class="space-y-5 text-xs">
+
+        <!-- SOMATOMETRÍA Y FECHA DE CORTE -->
+        <div class="glass-card p-4 rounded-2xl shadow-xs grid grid-cols-2 sm:grid-cols-6 gap-3">
+            <div class="col-span-2">
+                <label class="text-[10px] font-bold text-slate-500 block">Paciente Activo</label>
+                <input type="text" id="h24-nombre" readonly class="w-full p-2 bg-slate-100 border rounded-xl font-bold text-slate-800">
+            </div>
+            <div>
+                <label class="text-[10px] font-bold text-slate-500 block">Fecha Jornada (00:00–24:00)</label>
+                <input type="date" id="h24-fecha" onchange="renderGraficoControl24h()" class="w-full p-2 border rounded-xl bg-white font-semibold">
+            </div>
+            <div>
+                <label class="text-[10px] font-bold text-slate-500 block">Peso (kg)</label>
+                <input type="number" step="0.1" id="h24-peso" value="70" oninput="recalcularSomatometriaYKDIGO()" class="w-full p-2 border rounded-xl text-center font-bold bg-white">
+            </div>
+            <div>
+                <label class="text-[10px] font-bold text-slate-500 block">Talla (m)</label>
+                <input type="number" step="0.01" id="h24-talla" value="1.65" oninput="recalcularSomatometriaYKDIGO()" class="w-full p-2 border rounded-xl text-center bg-white">
+            </div>
+            <div>
+                <label class="text-[10px] font-bold text-slate-500 block">IMC Calculado</label>
+                <input type="text" id="h24-imc" readonly class="w-full p-2 bg-brand-50 border border-brand-200 rounded-xl text-center font-extrabold text-brand-700">
+            </div>
+        </div>
+<div class="glass-card p-4 rounded-2xl shadow-xs space-y-3 border-sky-200">
+    <div class="flex flex-wrap justify-between items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="font-extrabold text-slate-900">Estado General:</span>
+            <span id="lbl-estado-general" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-bold">Estable</span>
+            <span class="font-extrabold text-slate-900 ml-2">Complejidad:</span>
+            <span id="lbl-complejidad-hoja" class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-900 font-bold">Baja</span>
+            <span class="font-extrabold text-slate-900 ml-2">Caídas:</span>
+            <span id="lbl-riesgo-caidas" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold">Por evaluar</span>
+        </div>
+        <button type="button" onclick="evaluarClasificacionYSemaforo()" class="px-3 py-1 rounded-lg bg-clinical-petrol text-white font-bold text-[11px]">
+            Recalcular Semáforo
+        </button>
+    </div>
+
+    <div class="border-t border-slate-200 pt-2.5">
+        <p class="font-extrabold text-sky-950 text-xs mb-2"><i class="fa-solid fa-droplet text-sky-600 mr-1"></i> Ingreso Rápido de Líquidos (sin signos vitales)</p>
+        <form onsubmit="guardarLiquidoRapido(event)" class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <input type="time" id="liq-hora" required class="p-2 border rounded-xl font-mono bg-white">
+            <select id="liq-tipo" class="p-2 border rounded-xl bg-white font-semibold">
+                <option value="ingreso">Ingreso (VO / IV)</option>
+                <option value="uresis">Egreso • Uresis</option>
+                <option value="drenaje">Egreso • Drenaje / Otro</option>
+            </select>
+            <input type="number" id="liq-ml" min="1" required placeholder="Volumen (mL)" class="p-2 border rounded-xl font-mono bg-white">
+            <input type="text" id="liq-desc" placeholder="Concepto (agua, solución...)" class="p-2 border rounded-xl bg-white">
+            <button type="submit" class="py-2 px-3 rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-bold">+ Líquido</button>
+        </form>
+    </div>
+</div>
+
+        <!-- CAPTURA DE TOMA CONTINUA (SIN SOBRESCRIBIR TOMAS EN LA MISMA HORA) -->
+        <div class="glass-card p-5 rounded-2xl shadow-xs space-y-4">
+            <div class="flex flex-wrap justify-between items-center border-b border-slate-200 pb-2.5 gap-2">
+                <div>
+                    <h2 class="font-extrabold text-slate-900 text-sm">Captura Continua de Signos Vitales y Líquidos</h2>
+                    <p class="text-slate-500">Cada registro se grafica en su minuto exacto sobre la línea de tiempo 00:00 a 24:00 h.</p>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-brand-50 text-brand-700 border border-brand-200 font-bold">Corte Diario 24:00 h</span>
+            </div>
+            <form onsubmit="guardarSignosContinuos(event)" class="space-y-3">
+                <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2">
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-500 block">Hora Exacta *</label>
+                        <input type="time" id="cap-hora" required class="w-full p-2 border rounded-xl font-mono font-bold bg-white">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-500 block">T/A (mmHg) *</label>
+                        <input type="text" id="cap-ta" required placeholder="120/80" class="w-full p-2 border rounded-xl text-center font-mono font-bold bg-white">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-500 block">FC (lpm) *</label>
+                        <input type="number" id="cap-fc" required placeholder="78" class="w-full p-2 border rounded-xl text-center font-mono font-bold bg-white">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-500 block">FR (rpm) *</label>
+                        <input type="number" id="cap-fr" required placeholder="18" class="w-full p-2 border rounded-xl text-center font-mono font-bold bg-white">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-500 block">Temp (°C) *</label>
+                        <input type="number" step="0.1" id="cap-temp" required placeholder="36.5" class="w-full p-2 border rounded-xl text-center font-mono font-bold bg-white">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-500 block">SpO2 (%) *</label>
+                        <input type="number" id="cap-spo2" required placeholder="98" class="w-full p-2 border rounded-xl text-center font-mono font-bold bg-white">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-500 block">Glucemia</label>
+                        <input type="number" id="cap-glu" placeholder="mg/dL" class="w-full p-2 border rounded-xl text-center font-mono bg-white">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-500 block">Dolor EVA</label>
+                        <input type="number" min="0" max="10" id="cap-eva" placeholder="0-10" class="w-full p-2 border rounded-xl text-center font-mono bg-white">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-600 block">Ingresos IV / VO (mL)</label>
+                        <input type="number" id="cap-ing" value="0" min="0" class="w-full p-2 border rounded-xl font-mono bg-white">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-600 block">Uresis (mL)</label>
+                        <input type="number" id="cap-uresis" value="0" min="0" class="w-full p-2 border rounded-xl font-mono bg-white">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-600 block">Otros Egresos / Drenajes (mL)</label>
+                        <input type="number" id="cap-otros-egr" value="0" min="0" class="w-full p-2 border rounded-xl font-mono bg-white">
+                    </div>
+                    <div class="flex items-end">
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold shadow-xs">
+                            + Pintar Punto en Gráfico
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- GRÁFICO DE CONTROL CONTINUO 00:00 A 24:00 (SVG DE ALTA PRECISIÓN) -->
+        <div class="glass-card p-5 rounded-2xl shadow-xs space-y-3">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+                <div>
+                    <h3 class="font-extrabold text-slate-900 text-sm">Gráfico de Control Hemodinámico (00:00 → 24:00 h)</h3>
+                    <p class="text-[11px] text-slate-500">Cada toma aparece en su coordenada horaria exacta con etiqueta de hora y valor.</p>
+                </div>
+                <div class="flex flex-wrap gap-3 text-[11px] font-bold">
+                    <span class="flex items-center gap-1 text-rose-600"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Temp (°C)</span>
+                    <span class="flex items-center gap-1 text-brand-600"><span class="w-2.5 h-2.5 rounded-full bg-brand-600"></span> FC (lpm)</span>
+                    <span class="flex items-center gap-1 text-indigo-600"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span> T/A Sistólica</span>
+                    <span class="flex items-center gap-1 text-amber-600"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> SpO2 (%)</span>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 overflow-x-auto">
+                <svg id="svg-grafico-control" viewBox="0 0 900 260" class="w-full min-w-[680px] h-60 select-none"></svg>
+            </div>
+
+            <!-- RESUMEN HEMODINÁMICO Y BALANCE HÍDRICO DEL DÍA -->
+            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-center bg-slate-50 p-3 rounded-xl border text-[11px]">
+                <div><span class="text-[10px] text-slate-400 block">Tomas Hoy</span><strong id="kpi-tomas-hoy" class="font-mono text-slate-800">0</strong></div>
+                <div><span class="text-[10px] text-slate-400 block">Temp Máx</span><strong id="kpi-temp-max" class="font-mono text-rose-600">-- °C</strong></div>
+                <div><span class="text-[10px] text-slate-400 block">FC Máx</span><strong id="kpi-fc-max" class="font-mono text-brand-700">-- lpm</strong></div>
+                <div><span class="text-[10px] text-slate-400 block">Uresis 24h</span><strong id="gu-tot-uresis" class="font-mono">0 mL</strong></div>
+                <div><span class="text-[10px] text-slate-400 block">KDIGO (mL/kg/h)</span><strong id="gu-prom-kdigo" class="font-mono">0.00</strong></div>
+                <div><span class="text-[10px] text-slate-400 block">Balance Neto</span><strong id="gu-bal-neto" class="font-mono text-brand-700">0 mL</strong></div>
+            </div>
+        </div>
+
+        <!-- TABLA CRONOLÓGICA COMPLETA DE TODAS LAS TOMAS DEL DÍA -->
+        <div class="glass-card rounded-2xl shadow-xs overflow-hidden">
+            <div class="p-3.5 border-b border-slate-200 bg-slate-50/80 flex justify-between items-center">
+                <h4 class="font-bold text-slate-800 uppercase text-[11px]">Bitácora Cronológica Exacta (Todas las Tomas Registradas)</h4>
+                <span id="badge-kdigo-estado" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">Gasto Urinario Conservado</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-100 text-slate-600 uppercase text-[10px] font-bold">
+                        <tr>
+                            <th class="p-2.5">Hora Exacta</th>
+                            <th class="p-2.5">T/A</th>
+                            <th class="p-2.5">FC / FR</th>
+                            <th class="p-2.5">Temp</th>
+                            <th class="p-2.5">SpO2</th>
+                            <th class="p-2.5">Gluc / EVA</th>
+                            <th class="p-2.5">Líquidos (Ing / Uresis / Otros)</th>
+                            <th class="p-2.5">Responsable</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-tomas-continuas" class="divide-y divide-slate-200/70"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ÁREA 2: CARDEX AVANZADO CON CALCULADORA AUTOMÁTICA DE HORARIOS      -->
+    <!-- =================================================================== -->
+    <section id="area-enf-cardex" class="hidden space-y-5 text-xs">
+        <div class="glass-card p-5 rounded-2xl shadow-xs space-y-4">
+            <div class="border-b border-slate-200 pb-3">
+                <h2 class="font-extrabold text-slate-900 text-sm">Prescripción y Cardex de Farmacoterapia</h2>
+                <p class="text-slate-500">Define la hora de primera toma y el intervalo para calcular automáticamente los horarios del día.</p>
+            </div>
+
+            <div id="alerta-alergia-cardex" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-300 text-rose-800 font-bold">
+                <i class="fa-solid fa-triangle-exclamation mr-1"></i> ¡ALERTA!: El medicamento coincide con una alergia documentada en este paciente.
+            </div>
+
+            <form onsubmit="guardarMedicamentoCardex(event)" class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="font-bold text-slate-700 block mb-1">Medicamento / Principio Activo *</label>
+                        <input type="text" id="m-nombre" required onkeyup="verificarAlergiaCardex()" placeholder="Ej. Ceftriaxona 1g" class="w-full p-2 border rounded-xl bg-white">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Dosis Prescrita *</label>
+                        <input type="text" id="m-dosis" required placeholder="Ej. 1 g, 10 UI" class="w-full p-2 border rounded-xl bg-white">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Vía *</label>
+                        <select id="m-via" class="w-full p-2 border rounded-xl bg-white">
+                            <option value="IV">Intravenosa (IV)</option>
+                            <option value="IM/SC">IM / Subcutánea</option>
+                            <option value="VO">Vía Oral (VO)</option>
+                            <option value="Tópica">Tópica / Cutánea</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- CALCULADORA AUTOMÁTICA DE HORARIOS POR HORA DE INICIO + INTERVALO -->
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-brand-50/50 p-3.5 rounded-xl border border-brand-200">
+                    <div>
+                        <label class="font-bold text-brand-900 block mb-1">1. Hora 1ª Toma *</label>
+                        <input type="time" id="m-hora-inicio" value="08:00" onchange="calcularHorariosAutomaticos()" class="w-full p-2 border border-brand-300 rounded-xl bg-white font-mono font-bold">
+                    </div>
+                    <div>
+                        <label class="font-bold text-brand-900 block mb-1">2. Intervalo / Frecuencia *</label>
+                        <select id="m-intervalo-horas" onchange="calcularHorariosAutomaticos()" class="w-full p-2 border border-brand-300 rounded-xl bg-white font-bold">
+                            <option value="24">Cada 24 horas (1 toma)</option>
+                            <option value="12">Cada 12 horas (2 tomas)</option>
+                            <option value="8" selected>Cada 8 horas (3 tomas)</option>
+                            <option value="6">Cada 6 horas (4 tomas)</option>
+                            <option value="4">Cada 4 horas (6 tomas)</option>
+                            <option value="0">Dosis Única / PRN</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="font-bold text-brand-900 block mb-1">3. Horarios Calculados (Editables) *</label>
+                        <input type="text" id="m-horarios" required value="08:00, 16:00, 00:00" class="w-full p-2 border border-brand-300 rounded-xl bg-white font-mono font-bold text-brand-800">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Presentación</label>
+                        <select id="m-presentacion" class="w-full p-2 border rounded-xl bg-white">
+                            <option value="Unidosis">Unidosis (Ampolleta / Tab)</option>
+                            <option value="Multidosis">Multidosis (Vial / Frasco)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Fecha Inicio *</label>
+                        <input type="date" id="m-fecha-inicio" required class="w-full p-2 border rounded-xl bg-white">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Duración (Días) *</label>
+                        <input type="number" id="m-dias" value="7" min="1" required class="w-full p-2 border rounded-xl bg-white font-mono font-bold">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Stock Domicilio (Piezas)</label>
+                        <input type="number" id="m-stock" value="5" min="0" class="w-full p-2 border rounded-xl bg-white font-mono">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Dilución / Tiempo de Infusión</label>
+                        <input type="text" id="m-dilucion" placeholder="Ej. Sol. Fisiológica 0.9% 100 mL para 30 min" class="w-full p-2 border rounded-xl bg-white">
+                    </div>
+                    <div class="space-y-1 pt-2">
+                        <label class="flex items-center gap-2 font-semibold cursor-pointer">
+                            <input type="checkbox" id="m-dia-cero" class="accent-brand-600">
+                            <span>Iniciar conteo en <strong>Día 0</strong> (Antibióticos)</span>
+                        </label>
+                        <label class="flex items-center gap-2 font-bold text-amber-800 cursor-pointer">
+                            <input type="checkbox" id="m-doble-verif" class="accent-amber-600">
+                            <span>🛡️ Requiere Doble Verificación</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="flex justify-end pt-2">
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold shadow-xs">
+                        + Agregar Medicamento al Cardex
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- TABLA DE CARDEX ACTIVO -->
+        <div class="glass-card rounded-2xl shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-100 text-slate-600 uppercase text-[10px] font-bold">
+                        <tr>
+                            <th class="p-3">Medicamento / Dilución</th>
+                            <th class="p-3">Vía / Progreso Esquema</th>
+                            <th class="p-3">Horarios y Ministración</th>
+                            <th class="p-3 text-center">Stock</th>
+                            <th class="p-3 text-center">Farmacovigilancia</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-cardex-activo" class="divide-y divide-slate-200/70"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ÁREA 3: DISPOSITIVOS INVASIVOS CON ACERCAMIENTO 3D (CLOSE-UP)       -->
+    <!-- =================================================================== -->
+    <section id="area-enf-dispositivos" class="hidden space-y-5 text-xs">
+        <div class="glass-card p-5 rounded-2xl shadow-xs space-y-4">
+            <div class="border-b border-slate-200 pb-3">
+                <h2 class="font-extrabold text-slate-900 text-sm">Registro de Dispositivo Invasivo (NOM-022-SSA3-2012)</h2>
+                <p class="text-slate-500">Selecciona la región anatómica para activar el acercamiento (*close-up*) de red vascular y llenar los parámetros NOM-022.</p>
+            </div>
+
+            <form onsubmit="guardarDispositivoNOM022(event)" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <!-- FORMULARIO COMPLETO NOM-022 (7 COLUMNAS) -->
+                <div class="lg:col-span-7 space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Tipo Dispositivo *</label>
+                            <select id="d-tipo" onchange="enfocarRegionPorDispositivo()" class="w-full p-2 border rounded-xl bg-white font-semibold">
+                                <option value="Catéter Venoso Periférico (CVP)">Catéter Venoso Periférico (CVP)</option>
+                                <option value="Catéter Venoso Central (CVC / PICC)">Catéter Venoso Central (CVC / PICC)</option>
+                                <option value="Sonda Vesical (Foley)">Sonda Vesical (Foley)</option>
+                                <option value="Sonda Nasogástrica / Enteral">Sonda Nasogástrica / Enteral</option>
+                                <option value="Drenaje / Estoma">Drenaje / Estoma</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Calibre / Medida *</label>
+                            <input type="text" id="d-calibre" required placeholder="Ej. 20G Jelco / 16 Fr" class="w-full p-2 border rounded-xl bg-white">
+                        </div>
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Permanencia Estimada *</label>
+                            <select id="d-duracion" class="w-full p-2 border rounded-xl bg-white font-semibold">
+                                <option value="CVP (72h NOM-022)">CVP Periférico (72h NOM-022)</option>
+                                <option value="Sonda Foley Látex (14-21d)">Sonda Foley Látex (14-21 días)</option>
+                                <option value="Sonda Foley Silicona (30-90d)">Sonda Foley Silicona (30-90 días)</option>
+                                <option value="Sonda Levin (14d)">Sonda Levin PVC (Máx 14 días)</option>
+                                <option value="CVC / PICC (Mantenimiento 7d)">CVC / PICC (Curación c/7d)</option>
+                                <option value="Drenaje Cerrado (7-14d)">Drenaje Cerrado / Penrose</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="sm:col-span-2">
+                            <label class="font-bold text-slate-700 block mb-1">Sitio Anatómico Seleccionado *</label>
+                            <input type="text" id="d-ubicacion" required placeholder="Toca un punto en el modelo 3D o escribe..." class="w-full p-2 border border-brand-300 rounded-xl bg-brand-50/30 font-bold">
+                        </div>
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Número de Intentos</label>
+                            <select id="d-intentos" class="w-full p-2 border rounded-xl bg-white">
+                                <option value="1 Intento (Exitoso)">1 Intento (Exitoso)</option>
+                                <option value="2 Intentos (Límite)">2 Intentos (Límite)</option>
+                                <option value="3+ Intentos (Difícil acceso)">3+ Intentos (Difícil)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Fecha y Hora de Instalación *</label>
+                            <input type="datetime-local" id="d-fecha-hora" required class="w-full p-2 border rounded-xl bg-white font-mono">
+                        </div>
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Terapia / Solución Base</label>
+                            <input type="text" id="d-terapia" placeholder="Ej. Sol. Fisiológica 0.9% / Sello heparina" class="w-full p-2 border rounded-xl bg-white">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Antiséptico *</label>
+                            <select id="d-antiseptico" class="w-full p-1.5 border rounded-lg bg-white">
+                                <option value="Clorhexidina 2% + Alcohol 70%">Clorhexidina 2% + Alc.</option>
+                                <option value="Yodopovidona 10%">Yodopovidona 10%</option>
+                                <option value="Alcohol Isopropílico 70%">Alcohol 70%</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Apósito *</label>
+                            <select id="d-aposito" class="w-full p-1.5 border rounded-lg bg-white">
+                                <option value="Transparente Semipermeable Estéril">Transparente Estéril</option>
+                                <option value="Gasa Estéril + Cinta (48h)">Gasa Estéril (48h)</option>
+                                <option value="Apósito c/ Clorhexidina">c/ Clorhexidina</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Válvula Libre Aguja</label>
+                            <select id="d-conector" class="w-full p-1.5 border rounded-lg bg-white">
+                                <option value="Sí (Instalada y purgada)">Sí (Instalada)</option>
+                                <option value="No (Directo / Tapón)">No (Directo)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Membrete NOM-022</label>
+                            <select id="d-membrete" class="w-full p-1.5 border rounded-lg bg-white">
+                                <option value="Sí (Datos completos)">Sí (Completo)</option>
+                                <option value="Pendiente">Pendiente</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Estado y Permeabilidad Inicial *</label>
+                        <input type="text" id="d-estado" value="Permeable / Retorno venoso (+) / Sin dolor ni eritema" class="w-full p-2 border rounded-xl bg-white">
+                    </div>
+
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold shadow-xs">
+                        Guardar Dispositivo Invasivo (NOM-022)
+                    </button>
+                </div>
+
+                <!-- VISOR ANATÓMICO 3D CON ACERCAMIENTO (CLOSE-UP) INTERACTIVO (5 COLUMNAS) -->
+                <div class="lg:col-span-5 bg-slate-900 text-white p-4 rounded-2xl border border-slate-700 space-y-3 shadow-inner">
+                    <div class="flex flex-wrap justify-between items-center gap-1.5">
+                        <span class="text-[11px] font-bold text-brand-100 flex items-center gap-1.5">
+                            <i class="fa-solid fa-cube text-brand-500"></i> Visor Anatómico 3D (Close-Up)
+                        </span>
+                        <div class="flex gap-1 text-[10px]">
+                            <button type="button" onclick="setZoomAnatomia('general')" class="px-2 py-1 rounded bg-white/10 hover:bg-white/20 font-bold">Cuerpo</button>
+                            <button type="button" onclick="setZoomAnatomia('brazo_der')" class="px-2 py-1 rounded bg-brand-600/80 hover:bg-brand-500 font-bold">Zoom Brazo Der</button>
+                            <button type="button" onclick="setZoomAnatomia('brazo_izq')" class="px-2 py-1 rounded bg-brand-600/80 hover:bg-brand-500 font-bold">Zoom Brazo Izq</button>
+                            <button type="button" onclick="setZoomAnatomia('torax')" class="px-2 py-1 rounded bg-sky-600/80 hover:bg-sky-500 font-bold">Zoom Tórax/CVC</button>
+                        </div>
+                    </div>
+
+                    <div class="relative rounded-xl overflow-hidden border border-white/10 bg-gradient-to-b from-slate-800 to-slate-950 flex justify-center">
+                        <svg id="svg-anatomia-3d" viewBox="0 0 300 360" class="w-full h-72 select-none">
+                            <defs>
+                                <radialGradient id="bodyGrad" cx="50%" cy="35%" r="60%">
+                                    <stop offset="0%" stop-color="#475569"/>
+                                    <stop offset="100%" stop-color="#1e293b"/>
+                                </radialGradient>
+                                <filter id="glow">
+                                    <feGaussianBlur stdDeviation="2.5" result="coloredBlur"/>
+                                    <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                                </filter>
+                            </defs>
+
+                            <!-- Silueta 3D sombreada -->
+                            <circle cx="150" cy="40" r="24" fill="url(#bodyGrad)" stroke="#64748b" stroke-width="1.5"/>
+                            <path d="M108,72 Q150,66 192,72 L204,195 Q150,205 96,195 Z" fill="url(#bodyGrad)" stroke="#64748b" stroke-width="1.5"/>
+                            <!-- Brazos -->
+                            <path d="M108,76 L54,192 L72,198 L114,105" fill="url(#bodyGrad)" stroke="#64748b" stroke-width="1.5"/>
+                            <path d="M192,76 L246,192 L228,198 L186,105" fill="url(#bodyGrad)" stroke="#64748b" stroke-width="1.5"/>
+                            <!-- Piernas -->
+                            <path d="M106,195 L98,335 L128,335 L144,212 L156,212 L172,335 L202,335 L194,195" fill="url(#bodyGrad)" stroke="#64748b" stroke-width="1.5"/>
+
+                            <!-- Red Venosa (Visible en close-up y cuerpo) -->
+                            <path d="M132,72 L136,96 M168,72 L164,96" stroke="#38bdf8" stroke-width="2.5" fill="none" opacity="0.8"/>
+                            <!-- Venas Brazo Derecho -->
+                            <path d="M106,88 L64,188" stroke="#38bdf8" stroke-width="2" fill="none" stroke-dasharray="3,2"/>
+                            <path d="M110,95 L72,190" stroke="#22d3ee" stroke-width="1.8" fill="none"/>
+                            <!-- Venas Brazo Izquierdo -->
+                            <path d="M194,88 L236,188" stroke="#38bdf8" stroke-width="2" fill="none" stroke-dasharray="3,2"/>
+                            <path d="M190,95 L228,190" stroke="#22d3ee" stroke-width="1.8" fill="none"/>
+
+                            <!-- NODOS INTERACTIVOS CON ZOOM -->
+                            <!-- Tórax / CVC -->
+                            <g class="cursor-pointer pulse-node" onclick="elegirPunto3D('Vena Yugular Interna Derecha (CVC)', 'torax')">
+                                <circle cx="134" cy="68" r="6" fill="#00a887" filter="url(#glow)"/>
+                                <text x="90" y="65" font-size="7" fill="#ccfbef" font-weight="bold">Yugular Der</text>
+                            </g>
+                            <g class="cursor-pointer pulse-node" onclick="elegirPunto3D('Vena Subclavia Derecha (CVC)', 'torax')">
+                                <circle cx="128" cy="84" r="6" fill="#00a887" filter="url(#glow)"/>
+                                <text x="82" y="86" font-size="7" fill="#ccfbef" font-weight="bold">Subclavia</text>
+                            </g>
+                            <g class="cursor-pointer pulse-node" onclick="elegirPunto3D('Puerto Subcutáneo / Reservorio Torácico', 'torax')">
+                                <circle cx="172" cy="96" r="6" fill="#38bdf8" filter="url(#glow)"/>
+                                <text x="180" y="98" font-size="7" fill="#bae6fd" font-weight="bold">Reservorio</text>
+                            </g>
+
+                            <!-- Brazo Derecho -->
+                            <g class="cursor-pointer pulse-node" onclick="elegirPunto3D('Vena Cefálica - Antebrazo Derecho', 'brazo_der')">
+                                <circle cx="78" cy="145" r="6.5" fill="#0284c7" stroke="#fff" stroke-width="1.2"/>
+                                <text x="20" y="144" font-size="7" fill="#e0f2fe" font-weight="bold">Cefálica Der</text>
+                            </g>
+                            <g class="cursor-pointer pulse-node" onclick="elegirPunto3D('Vena Basílica - Antebrazo Derecho', 'brazo_der')">
+                                <circle cx="88" cy="158" r="6.5" fill="#06b6d4" stroke="#fff" stroke-width="1.2"/>
+                                <text x="22" y="162" font-size="7" fill="#cffafe" font-weight="bold">Basílica Der</text>
+                            </g>
+                            <g class="cursor-pointer pulse-node" onclick="elegirPunto3D('Arco Venoso Dorsal - Mano Derecha', 'brazo_der')">
+                                <circle cx="62" cy="192" r="6" fill="#38bdf8" stroke="#fff" stroke-width="1.2"/>
+                                <text x="14" y="194" font-size="7" fill="#e0f2fe" font-weight="bold">Dorso Mano</text>
+                            </g>
+
+                            <!-- Brazo Izquierdo -->
+                            <g class="cursor-pointer pulse-node" onclick="elegirPunto3D('Vena Cefálica - Antebrazo Izquierdo', 'brazo_izq')">
+                                <circle cx="222" cy="145" r="6.5" fill="#0284c7" stroke="#fff" stroke-width="1.2"/>
+                                <text x="232" y="144" font-size="7" fill="#e0f2fe" font-weight="bold">Cefálica Izq</text>
+                            </g>
+                            <g class="cursor-pointer pulse-node" onclick="elegirPunto3D('Vena Basílica - Antebrazo Izquierdo', 'brazo_izq')">
+                                <circle cx="212" cy="158" r="6.5" fill="#06b6d4" stroke="#fff" stroke-width="1.2"/>
+                                <text x="232" y="162" font-size="7" fill="#cffafe" font-weight="bold">Basílica Izq</text>
+                            </g>
+                            <g class="cursor-pointer pulse-node" onclick="elegirPunto3D('Arco Venoso Dorsal - Mano Izquierda', 'brazo_izq')">
+                                <circle cx="238" cy="192" r="6" fill="#38bdf8" stroke="#fff" stroke-width="1.2"/>
+                                <text x="246" y="194" font-size="7" fill="#e0f2fe" font-weight="bold">Dorso Mano</text>
+                            </g>
+
+                            <!-- Sonda Vesical / Abdomen -->
+                            <g class="cursor-pointer pulse-node" onclick="elegirPunto3D('Meato Uretral - Sonda Vesical Foley', 'general')">
+                                <circle cx="150" cy="192" r="7" fill="#f59e0b" stroke="#fff" stroke-width="1.2"/>
+                                <text x="122" y="182" font-size="7" fill="#fef3c7" font-weight="bold">Sonda Foley</text>
+                            </g>
+                        </svg>
+                    </div>
+                    <p id="lbl-zoom-estado" class="text-[10px] text-slate-300 text-center">Vista general • Toca cualquier punto vascular para hacer acercamiento.</p>
+                </div>
+            </form>
+        </div>
+
+        <div id="lista-dispositivos-activos" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ÁREA 4: CLÍNICA DE HERIDAS COMPLETA (PUSH) Y RADAR SIVED            -->
+    <!-- =================================================================== -->
+    <section id="area-enf-heridas" class="hidden space-y-5 text-xs">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- VALORACIÓN AVANZADA DE HERIDAS (TODOS LOS CAMPOS ORIGINALES) -->
+            <div class="glass-card p-5 rounded-2xl shadow-xs space-y-3">
+                <h2 class="font-extrabold text-slate-900 text-sm border-b pb-2">Valoración Avanzada de Heridas (Escala PUSH)</h2>
+                <form onsubmit="guardarHeridaCompleta(event)" class="space-y-3">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Etiología / Tipo *</label>
+                            <select id="h-tipo" class="w-full p-2 border rounded-xl bg-white">
+                                <option value="Sin heridas / Piel íntegra">Sin heridas / Piel íntegra</option>
+                                <option value="Úlcera por Presión (UPP)">Úlcera por Presión (UPP)</option>
+                                <option value="Úlcera Vascular Venosa">Úlcera Vascular Venosa</option>
+                                <option value="Úlcera Vascular Arterial">Úlcera Vascular Arterial</option>
+                                <option value="Pie Diabético">Pie Diabético</option>
+                                <option value="Herida Quirúrgica / Dehiscencia">Herida Quirúrgica / Dehiscencia</option>
+                                <option value="Traumática / Quemadura">Traumática / Quemadura</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Ubicación Anatómica *</label>
+                            <input type="text" id="h-ubicacion" required placeholder="Ej. Región Sacra / Maleolo Der." class="w-full p-2 border rounded-xl bg-white">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Dimensiones (L x A cm)</label>
+                            <input type="text" id="h-dim" onkeyup="recalcularPUSH()" placeholder="4.5 x 3.0" class="w-full p-2 border rounded-xl bg-white font-mono">
+                        </div>
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Tejido Lecho *</label>
+                            <select id="h-tejido" onchange="recalcularPUSH()" class="w-full p-2 border rounded-xl bg-white">
+                                <option value="3">Granulación (Rojo sano)</option>
+                                <option value="4">Esfacelo / Fibrina (Amarillo)</option>
+                                <option value="5">Necrótico / Escara (Negro)</option>
+                                <option value="2">Epitelización (Rosa borde)</option>
+                                <option value="0">Cicatrizada / Remisión Total</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Exudado *</label>
+                            <select id="h-exudado" onchange="recalcularPUSH()" class="w-full p-2 border rounded-xl bg-white">
+                                <option value="1">Escaso - Seroso</option>
+                                <option value="2">Moderado - Serosanguinolento</option>
+                                <option value="3">Abundante - Purulento</option>
+                                <option value="0">Ausente - Seco</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Piel Peri-lesional</label>
+                            <input type="text" id="h-perilesional" placeholder="Ej. Eritematosa, Macerada, Sana" class="w-full p-2 border rounded-xl bg-white">
+                        </div>
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Antigüedad Lesión</label>
+                            <input type="text" id="h-antiguedad" placeholder="Ej. 3 semanas" class="w-full p-2 border rounded-xl bg-white">
+                        </div>
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Cultivo / Microbiología</label>
+                            <input type="text" id="h-cultivo" placeholder="Ej. No tomado / Negativo" class="w-full p-2 border rounded-xl bg-white">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Dolor EVA (0-10) y Tipo</label>
+                            <div class="flex gap-1">
+                                <input type="number" id="h-dolor" min="0" max="10" value="0" class="w-14 p-2 border rounded-xl bg-white text-center font-mono font-bold">
+                                <select id="h-dolor-tipo" class="flex-1 p-2 border rounded-xl bg-white">
+                                    <option value="Sin dolor">N/A</option>
+                                    <option value="Urente">Urente</option>
+                                    <option value="Punzante">Punzante</option>
+                                    <option value="Pulsátil">Pulsátil</option>
+                                    <option value="Al curar">Al curar</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Hora Curación</label>
+                            <input type="time" id="h-hora-curacion" onchange="calcularProximoRecambioHerida()" class="w-full p-2 border rounded-xl bg-white font-mono">
+                        </div>
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Frecuencia Recambio</label>
+                            <select id="h-frecuencia" onchange="calcularProximoRecambioHerida()" class="w-full p-2 border rounded-xl bg-white">
+                                <option value="12">Cada 12 horas</option>
+                                <option value="24" selected>Cada 24 horas</option>
+                                <option value="48">Cada 48 horas</option>
+                                <option value="72">Cada 72 horas</option>
+                                <option value="168">Cada 7 días</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 space-y-1.5">
+                        <div class="flex justify-between items-center">
+                            <p id="h-push-lbl" class="font-extrabold text-rose-900">Puntaje PUSH: 6 pts</p>
+                            <span id="h-proximo-recambio-lbl" class="text-[10px] font-mono font-bold text-indigo-800">Próximo: --</span>
+                        </div>
+                        <p id="h-sug-lbl" class="text-[11px] text-slate-700">Apósito sugerido: Hidrocoloide / Espuma estéril.</p>
+                        <button type="button" onclick="aplicarSugerenciaHerida()" class="px-2.5 py-1 bg-rose-600 text-white rounded-lg text-[10px] font-bold">
+                            Aplicar Sugerencia en Campos
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Apósito / Insumo Aplicado *</label>
+                            <input type="text" id="h-aposito-aplicado" required placeholder="Ej. Apósito Hidrocoloide 10x10" class="w-full p-2 border rounded-xl bg-white">
+                        </div>
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Intervención Ejecutada *</label>
+                            <input type="text" id="h-intervencion" required placeholder="Lavado con antiséptico + cubierta primaria" class="w-full p-2 border rounded-xl bg-white">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold">
+                        Guardar Valoración de Herida
+                    </button>
+                </form>
+                <div id="lista-heridas-registradas" class="space-y-2 pt-2"></div>
+            </div>
+
+            <!-- RADAR SIVED & BUNDLE DE BIOSEGURIDAD -->
+            <div class="glass-card p-5 rounded-2xl shadow-xs space-y-3">
+                <h2 class="font-extrabold text-slate-900 text-sm border-b pb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-shield-virus text-brand-600"></i> Radar SIVED y Bundles de Bioseguridad
+                </h2>
+                <form onsubmit="guardarSIVED(event)" class="space-y-3">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Curva Térmica Actual</label>
+                            <select id="sived-termica" class="w-full p-2 border rounded-xl bg-white">
+                                <option value="Normotérmico (36.0 - 37.5°C)">Normotérmico</option>
+                                <option value="Febril (≥ 38.0°C)">Febril (≥ 38.0°C)</option>
+                                <option value="Hipotérmico (< 35.5°C)">Hipotérmico</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Vigilancia Postquirúrgica</label>
+                            <select id="sived-qx" class="w-full p-2 border rounded-xl bg-white">
+                                <option value="Sin cirugía reciente">Sin cirugía reciente</option>
+                                <option value="Herida Qx limpia (<30 días)">Herida Qx limpia (&lt;30d)</option>
+                                <option value="Sospecha infección sitio Qx">Sospecha infección Qx</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1.5">
+                        <p class="font-bold text-slate-800">Checklist Paquete Preventivo (Bundle en Visita):</p>
+                        <label class="flex items-center gap-2"><input type="checkbox" id="b-manos" checked class="accent-brand-600"> Higiene de manos estricta (5 momentos OMS)</label>
+                        <label class="flex items-center gap-2"><input type="checkbox" id="b-clorhex" checked class="accent-brand-600"> Asepsia con Clorhexidina 2% / Alcohol 70%</label>
+                        <label class="flex items-center gap-2"><input type="checkbox" id="b-aposito" checked class="accent-brand-600"> Apósito transparente estéril, seco e íntegro</label>
+                        <label class="flex items-center gap-2"><input type="checkbox" id="b-circuito" checked class="accent-brand-600"> Circuito cerrado en declive sin fugas</label>
+                    </div>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-clinical-petrol text-white font-bold">
+                        Asentar Verificación SIVED
+                    </button>
+                </form>
+                <div id="historial-sived-pac" class="space-y-2 pt-2"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ÁREA 5: ESCALAS CLÍNICAS (ALICIA/GODET/DOWNTON/NORTON) Y SOAPIE     -->
+    <!-- =================================================================== -->
+    <section id="area-enf-soapie" class="hidden space-y-5 text-xs">
+        <div class="glass-card p-5 rounded-2xl shadow-xs space-y-4">
+            <div class="flex flex-wrap justify-between items-center border-b border-slate-200 pb-3 gap-2">
+                <div>
+                    <h2 class="font-extrabold text-slate-900 text-sm">Valoración Consecutiva, Escalas Clínicas y Nota SOAPIE</h2>
+                    <p class="text-slate-500">Glasgow, ALICIA, Godet, Downton, Norton, Bristol y Maddox con sellado NOM-024.</p>
+                </div>
+                <button type="button" onclick="generarAutoSOAPIE()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold flex items-center gap-1.5">
+                    <i class="fa-solid fa-wand-magic-sparkles text-brand-500"></i> Auto-generar SOAPIE
+                </button>
+            </div>
+<div id="alerta-desviaciones-soapie" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-semibold">
+    Sin desviaciones evaluadas aún.
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+    <div class="p-3 rounded-xl bg-sky-50/70 border border-sky-200 flex justify-between items-center">
+        <div><strong class="text-sky-950">1. Matutino</strong><p id="res-soapie-matutino" class="text-[11px] text-slate-600 italic">Sin nota.</p></div>
+        <button type="button" onclick="seleccionarTurnoSOAPIE('matutino')" class="px-2 py-1 rounded bg-sky-700 text-white text-[10px] font-bold">Editar</button>
+    </div>
+    <div class="p-3 rounded-xl bg-teal-50/70 border border-teal-200 flex justify-between items-center">
+        <div><strong class="text-teal-950">2. Vespertino</strong><p id="res-soapie-vespertino" class="text-[11px] text-slate-600 italic">Sin nota.</p></div>
+        <button type="button" onclick="seleccionarTurnoSOAPIE('vespertino')" class="px-2 py-1 rounded bg-teal-700 text-white text-[10px] font-bold">Editar</button>
+    </div>
+    <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 flex justify-between items-center">
+        <div><strong class="text-indigo-950">3. Nocturno A</strong><p id="res-soapie-nocturno_a" class="text-[11px] text-slate-600 italic">Sin nota.</p></div>
+        <button type="button" onclick="seleccionarTurnoSOAPIE('nocturno_a')" class="px-2 py-1 rounded bg-indigo-700 text-white text-[10px] font-bold">Editar</button>
+    </div>
+    <div class="p-3 rounded-xl bg-slate-100 border border-slate-300 flex justify-between items-center">
+        <div><strong class="text-slate-900">4. Nocturno B</strong><p id="res-soapie-nocturno_b" class="text-[11px] text-slate-600 italic">Sin nota.</p></div>
+        <button type="button" onclick="seleccionarTurnoSOAPIE('nocturno_b')" class="px-2 py-1 rounded bg-slate-800 text-white text-[10px] font-bold">Editar</button>
+    </div>
+</div>
+            
+<form onsubmit="guardarNotaSOAPIECompleta(event)" class="space-y-4">
+    <div class="flex flex-wrap gap-2 items-center bg-slate-50 p-3 rounded-xl border">
+        <label class="font-bold text-slate-800">Turno activo:</label>
+        <select id="soapie-turno-sel" onchange="cargarTurnoSOAPIE()" class="p-1.5 rounded-lg border bg-white font-bold">
+            <option value="matutino">Matutino</option>
+            <option value="vespertino">Vespertino</option>
+            <option value="nocturno_a">Nocturno A</option>
+            <option value="nocturno_b">Nocturno B</option>
+        </select>
+        <span id="soapie-estado-ventana" class="text-[11px] font-mono text-emerald-800 font-bold">Ventana abierta</span>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-7 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+        <div>
+            <label class="font-bold text-slate-700 block mb-1">Glasgow</label>
+            <select id="esc-glasgow" class="w-full p-1.5 border rounded-lg bg-white">
+                <option value="15/15 pts (Normal)">15/15 Normal</option>
+                <option value="13-14 pts (Leve)">13-14 Leve</option>
+                <option value="9-12 pts (Moderado)">9-12 Moderado</option>
+                <option value="≤8 pts (Grave)">≤8 Grave</option>
+            </select>
+        </div>
+        <div>
+            <label class="font-bold text-slate-700 block mb-1">Orientación</label>
+            <select id="esc-orientacion" class="w-full p-1.5 border rounded-lg bg-white">
+                <option value="Orientado T/L/P">Orientado T/L/P</option>
+                <option value="Desorientado en tiempo">Desorientado tiempo</option>
+                <option value="Desorientado T/L">Desorientado T/L</option>
+                <option value="Desorientación global">Global</option>
+            </select>
+        </div>
+        <div>
+            <label class="font-bold text-slate-700 block mb-1">Godet (Edema)</label>
+            <select id="esc-godet" class="w-full p-1.5 border rounded-lg bg-white">
+                <option value="Grado 0 (Sin edema)">Grado 0</option>
+                <option value="Grado 1 (+)">Grado 1 (+)</option>
+                <option value="Grado 2 (++)">Grado 2 (++)</option>
+                <option value="Grado 3 (+++)">Grado 3 (+++)</option>
+                <option value="Grado 4 (++++)">Grado 4 (++++)</option>
+            </select>
+        </div>
+        <div>
+            <label class="font-bold text-slate-700 block mb-1">Downton (Caídas)</label>
+            <select id="esc-downton" onchange="evaluarClasificacionYSemaforo()" class="w-full p-1.5 border rounded-lg bg-white">
+                <option value="0-1 pts (Riesgo Bajo)">Bajo (0-1)</option>
+                <option value="2 pts (Moderado)">Moderado (2)</option>
+                <option value="≥3 pts (Riesgo Alto)">Alto (≥3)</option>
+            </select>
+        </div>
+        <div>
+            <label class="font-bold text-slate-700 block mb-1">Norton (UPP)</label>
+            <select id="esc-norton" class="w-full p-1.5 border rounded-lg bg-white">
+                <option value="16-20 pts (Mínimo)">Mínimo (16-20)</option>
+                <option value="12-14 pts (Alto)">Alto (12-14)</option>
+                <option value="≤11 pts (Muy Alto)">Muy Alto (≤11)</option>
+            </select>
+        </div>
+        <div>
+            <label class="font-bold text-slate-700 block mb-1">Bristol (1 a 7)</label>
+            <select id="esc-bristol" class="w-full p-1.5 border rounded-lg bg-white">
+                <option value="1 - Heces duras separadas">1 - Heces duras separadas</option>
+                <option value="2 - Forma de salchicha grumosa">2 - Salchicha grumosa</option>
+                <option value="3 - Superficie agrietada">3 - Superficie agrietada</option>
+                <option value="4 - Lisa y blanda">4 - Lisa y blanda</option>
+                <option value="5 - Gotas blandas">5 - Gotas blandas</option>
+                <option value="6 - Fragmentos blandos">6 - Fragmentos blandos</option>
+                <option value="7 - Acuosa sin trozos">7 - Acuosa sin trozos</option>
+            </select>
+        </div>
+        <div>
+            <label class="font-bold text-slate-700 block mb-1">Maddox (Flebitis)</label>
+            <select id="esc-maddox" class="w-full p-1.5 border rounded-lg bg-white">
+                <option value="0 (Sin flebitis)">0 Normal</option>
+                <option value="1 (Eritema leve)">1 Leve</option>
+                <option value="2 (Dolor/Edema)">2 Moderada</option>
+                <option value="3 (Cordón palpable)">3 Severa</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="bg-amber-50/50 p-3.5 rounded-xl border border-amber-200 space-y-2">
+        <p class="font-bold text-amber-950">Semiología del Dolor (Escala ALICIA):</p>
+        <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+            <input type="text" id="alicia-a" placeholder="A - Aparición" class="p-1.5 border rounded-lg bg-white">
+            <input type="text" id="alicia-l" placeholder="L - Localización" class="p-1.5 border rounded-lg bg-white">
+            <input type="number" id="alicia-i" min="0" max="10" placeholder="I - EVA (0-10)" class="p-1.5 border rounded-lg bg-white text-center font-bold">
+            <input type="text" id="alicia-c" placeholder="C - Carácter" class="p-1.5 border rounded-lg bg-white">
+            <input type="text" id="alicia-irr" placeholder="I - Irradiación" class="p-1.5 border rounded-lg bg-white">
+            <input type="text" id="alicia-ate" placeholder="A - Atenuantes" class="p-1.5 border rounded-lg bg-white">
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 bg-teal-50/50 p-3 rounded-xl border border-teal-200">
+        <input id="nanda-etiqueta" placeholder="Etiqueta NANDA (ej. Riesgo de caídas)" class="p-2 border rounded-lg bg-white">
+        <input id="noc-meta-parafraseada" placeholder="Meta clínica medible (parafraseada)" class="p-2 border rounded-lg bg-white">
+        <input id="proc-turno-txt" placeholder="Procedimiento del turno" class="p-2 border rounded-lg bg-white">
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div><label class="font-bold block mb-1">S (Subjetivo) *</label><textarea id="v-s" rows="2" required class="w-full p-2 border rounded-xl bg-white"></textarea></div>
+        <div><label class="font-bold block mb-1">O (Objetivo) *</label><textarea id="v-o" rows="2" required class="w-full p-2 border rounded-xl bg-white"></textarea></div>
+        <div><label class="font-bold block mb-1">A (Análisis / Diagnóstico Gordon-NANDA) *</label><textarea id="v-a" rows="2" required class="w-full p-2 border rounded-xl bg-white"></textarea></div>
+        <div><label class="font-bold block mb-1">P (Plan de Cuidados NOC) *</label><textarea id="v-p" rows="2" required class="w-full p-2 border rounded-xl bg-white"></textarea></div>
+        <div><label class="font-bold block mb-1">I (Intervenciones NIC) *</label><textarea id="v-i" rows="2" required class="w-full p-2 border rounded-xl bg-white"></textarea></div>
+        <div><label class="font-bold block mb-1">E (Evaluación de Respuesta) *</label><textarea id="v-e" rows="2" required class="w-full p-2 border rounded-xl bg-white"></textarea></div>
+    </div>
+
+    <div class="flex justify-end">
+        <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold shadow-xs">
+            Asentar Nota SOAPIE en Bitácora
+        </button>
+    </div>
+</form>            
+        </div>
+
+        <div id="lista-bitacora-soapie" class="space-y-3"></div>
+    </section>
+</main>
+
+<!-- ======================================================================= -->
+<!-- MODAL CATÁLOGO DE PROCEDIMIENTOS Y SOP EBE (POKA-YOKE + NIC/NOC)        -->
+<!-- ======================================================================= -->
+<div id="modal-sop" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden text-xs">
+        
+        <!-- VISTA 1: ÍNDICE DE PROCEDIMIENTOS SOP EBE -->
+        <div id="sop-vista-catalogo" class="flex flex-col h-full max-h-[90vh]">
+            <div class="p-4 sm:p-5 border-b border-slate-200 flex justify-between items-start shrink-0">
+                <div>
+                    <h3 class="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                        <i class="fa-solid fa-book-medical text-rose-500"></i> Catálogo de Procedimientos y SOP EBE
+                    </h3>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Selecciona el procedimiento para consultar técnica y barrera Poka-Yoke</p>
+                </div>
+                <button type="button" onclick="cerrarModalSOP()" class="text-slate-400 hover:text-slate-700 text-lg font-bold p-1">✕</button>
+            </div>
+
+            <div class="px-4 pt-3 shrink-0">
+                <input type="text" id="sop-buscador" oninput="renderListaCatalogoSOP()" placeholder="Buscar procedimiento, NOM o código NIC..." class="w-full p-2 border border-slate-200 rounded-xl bg-slate-50 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
+            </div>
+
+            <div id="sop-lista-tarjetas" class="p-4 overflow-y-auto space-y-2.5 flex-1"></div>
+
+            <div class="p-3.5 border-t border-slate-200 bg-slate-50 flex justify-end shrink-0">
+                <button type="button" onclick="cerrarModalSOP()" class="px-5 py-2 rounded-xl bg-clinical-petrol text-white font-bold">Cerrar</button>
+            </div>
+        </div>
+
+        <!-- VISTA 2: FICHA TÉCNICA DETALLADA + POKA-YOKE + REGISTRAR EN BITÁCORA -->
+        <div id="sop-vista-detalle" class="hidden flex flex-col h-full max-h-[90vh]">
+            <div class="p-4 sm:p-5 border-b border-slate-200 flex justify-between items-start shrink-0">
+                <div>
+                    <p id="sop-det-meta" class="text-[10px] font-bold uppercase tracking-wider text-brand-700">COMPLEJIDAD MEDIA • NOM-022 / NIC</p>
+                    <h3 id="sop-det-titulo" class="font-extrabold text-slate-900 text-base mt-0.5">---</h3>
+                </div>
+                <button type="button" onclick="cerrarModalSOP()" class="text-slate-400 hover:text-slate-700 text-lg font-bold p-1">✕</button>
+            </div>
+
+            <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
+                <!-- BARRERA DE SEGURIDAD CLÍNICA (POKA-YOKE) -->
+                <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 space-y-1">
+                    <p class="font-extrabold text-xs flex items-center gap-1.5 text-rose-800">
+                        <i class="fa-solid fa-shield-halved text-rose-600"></i> Barrera de Seguridad Clínica (Poka-Yoke)
+                    </p>
+                    <p id="sop-det-pokayoke" class="text-[11px] leading-relaxed text-rose-950">---</p>
+                </div>
+
+                <!-- TARJETAS TAXONÓMICAS NIC / NOC -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                        <p class="font-bold text-slate-800 text-[11px]">Intervención NIC</p>
+                        <p id="sop-det-nic" class="text-slate-600 mt-0.5">---</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                        <p class="font-bold text-slate-800 text-[11px]">Resultado NOC</p>
+                        <p id="sop-det-noc" class="text-slate-600 mt-0.5">---</p>
+                    </div>
+                </div>
+
+                <!-- MATERIAL E INSUMOS ESPECÍFICOS -->
+                <div class="space-y-1.5">
+                    <p class="font-extrabold text-slate-800">Material e Insumos Específicos:</p>
+                    <ul id="sop-det-insumos" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-slate-600 list-disc pl-4"></ul>
+                </div>
+
+                <!-- TÉCNICA ASÉPTICA Y PASOS CRÍTICOS -->
+                <div class="space-y-2">
+                    <p class="font-extrabold text-slate-800">Técnica Aséptica y Pasos Críticos:</p>
+                    <div id="sop-det-pasos" class="space-y-1.5"></div>
+                </div>
+            </div>
+
+            <div class="p-3.5 border-t border-slate-200 bg-slate-50 flex justify-between items-center shrink-0">
+                <button type="button" onclick="volverCatalogoSOP()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold">
+                    ← Volver al Catálogo
+                </button>
+                <button type="button" onclick="registrarSOPenBitacora()" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold shadow flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-circle-plus"></i> Registrar en Bitácora
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    let pacienteActual = null;
+    let pushResultado = { puntaje: 6, sugerencia: 'Apósito hidrocoloide / espuma estéril.' };
+
+    // =========================================================================
+    // CATÁLOGO COMPLETO DE 10 PROTOCOLOS SOP EBE DESPLEGABLES CON CHECKBOX
+    // =========================================================================
+       const CATALOGO_SOP_EBE = [
+        // --- BLOQUE I: TERAPIA DE INFUSIÓN Y ACCESOS VASCULARES (NOM-022) ---
+        {
+            id: 'PO_MED_01',
+            complejidad: 'COMPLEJIDAD MEDIA',
+            norma: 'NOM-022-SSA3-2012 / NIC 4220, 2314',
+            titulo: 'Instalación y Mantenimiento de Catéter Venoso Periférico Corto (CVP)',
+            pokayoke: 'Uso obligatorio de apósito transparente estéril sobre el punto de punción (prohibidas cintas opacas); desinfección con clorhexidina 2% en alcohol 70% durante 30 segundos sin soplar.',
+            nic: 'NIC 4220, 2314 (Instalación y mantenimiento de dispositivos de acceso venoso)',
+            noc: 'NOC 0407 (Perfusión tisular: periférica) / NOC 0703 (Severidad de la infección)',
+            insumos: [
+                'Catéter periférico (calibre adecuado 20G–22G)',
+                'Solución antiséptica clorhexidina 2%',
+                'Torniquete y guantes estériles',
+                'Apósito transparente semipermeable',
+                'Equipo de infusión purgado',
+                'Contenedor rígido de punzocortantes RPBI'
+            ],
+            pasos: [
+                'Confirmar identidad del paciente mediante dos identificadores y explicar procedimiento.',
+                'Higiene de manos con técnica de 5 momentos y colocación de guantes estériles.',
+                'Seleccionar trayecto venoso de distal a proximal en extremidades superiores.',
+                'Aplicar antiséptico con técnica de fricción concéntrica y dejar secar 30 segundos al aire.',
+                'Puncionar en ángulo de 15° a 30°, verificar retorno venoso, avanzar cánula y retirar guía metálica directo al RPBI.',
+                'Conectar equipo purgado, verificar permeabilidad sin extravasación y fijar con apósito transparente.',
+                'Rotular con fecha, hora, calibre y nombre del profesional; registrar en bitácora.'
+            ]
+        },
+        {
+            id: 'PO_MED_02',
+            complejidad: 'COMPLEJIDAD ALTA',
+            norma: 'NOM-022-SSA3-2012 / NIC 4054',
+            titulo: 'Curación y Sellado de Catéter Central de Inserción Periférica (PICC / CVC)',
+            pokayoke: 'Prohibido utilizar jeringas menores a 10 mL para permeabilizar el catéter (riesgo de ruptura por sobrepresión). Desinfección activa de válvula libre de aguja durante 15 segundos antes de cada acceso.',
+            nic: 'NIC 4054 (Manejo de un dispositivo de acceso venoso central)',
+            noc: 'NOC 0703 (Severidad de la infección) / NOC 1101 (Integridad tisular)',
+            insumos: [
+                'Kit de curación estéril y cubrebocas',
+                'Guantes estériles (2 pares)',
+                'Clorhexidina al 2% en alcohol al 70%',
+                'Apósito transparente con almohadilla de clorhexidina',
+                'Jeringas de 10 mL con Solución Fisiológica 0.9%',
+                'Válvula libre de aguja nueva'
+            ],
+            pasos: [
+                'Colocar cubrebocas al operador y al paciente; higiene de manos clínica.',
+                'Retirar apósito anterior de periferia hacia el centro sin traccionar el catéter.',
+                'Realizar asepsia del sitio de inserción con clorhexidina 2% en movimientos circulares y dejar secar.',
+                'Inspeccionar punto de inserción descartando eritema, exudado o desplazamiento de marca externa.',
+                'Permeabilizar lúmenes con técnica Push-Stop usando jeringa de 10 mL.',
+                'Colocar nuevo apósito estéril transparente y membrete con fecha de curación (cada 7 días).'
+            ]
+        },
+        {
+            id: 'PO_MED_03',
+            complejidad: 'COMPLEJIDAD ALTA',
+            norma: 'NOM-022-SSA3-2012 / NIC 2440',
+            titulo: 'Acceso y Mantenimiento de Puerto Subcutáneo Implantable (Port-a-Cath)',
+            pokayoke: 'Utilizar exclusivamente aguja tipo Huber (punta no cortante); prohibido usar agujas hipodérmicas convencionales porque perforan y dañan irreversiblemente el septum de silicón.',
+            nic: 'NIC 2440 (Mantenimiento de dispositivos de acceso venoso)',
+            noc: 'NOC 0703 (Severidad de la infección) / NOC 0407 (Perfusión tisular)',
+            insumos: [
+                'Aguja Huber con extensión y pinza (calibre 20G–22G)',
+                'Guantes estériles, cubrebocas y campos estériles',
+                'Clorhexidina al 2% en alcohol al 70%',
+                'Jeringas de 10 mL con Solución Fisiológica 0.9% y solución heparinizada (según protocolo)',
+                'Apósito transparente semipermeable estéril'
+            ],
+            pasos: [
+                'Palpar y delimitar los bordes del reservorio subcutáneo; higiene de manos y colocación de equipo estéril.',
+                'Realizar antisepsia circular amplia del centro a la periferia con clorhexidina 2% y dejar secar 30 segundos.',
+                'Fijar el reservorio entre dedos índice y pulgar de mano no dominante e insertar aguja Huber perpendicular (90°) hasta tocar el fondo metálico.',
+                'Aspirar suavemente para confirmar retorno sanguíneo y lavar con 10–20 mL de Solución Fisiológica 0.9% en técnica pulsátil.',
+                'Fijar aguja con gasa de soporte si es necesario y cubrir con apósito transparente; cambiar aguja cada 7 días.'
+            ]
+        },
+        {
+            id: 'PO_MED_04',
+            complejidad: 'COMPLEJIDAD MEDIA',
+            norma: 'Protocolo Clínico Cuidados Paliativos / NIC 2321',
+            titulo: 'Infusión Subcutánea Continua e Intermitente (Hipodermoclisis)',
+            pokayoke: 'Volumen máximo permitido de 1,500 mL en 24h por sitio de punción; prohibido administrar soluciones hipertónicas, potasio concentrado o fármacos vesicantes por vía subcutánea.',
+            nic: 'NIC 2321 (Administración de medicación: subcutánea)',
+            noc: 'NOC 2102 (Nivel del dolor) / NOC 0602 (Hidratación)',
+            insumos: [
+                'Catéter subcutáneo calibre 22G–24G o mariposa',
+                'Clorhexidina 2% o alcohol isopropílico 70%',
+                'Apósito transparente semipermeable',
+                'Equipo de infusión o jeringa dosificadora'
+            ],
+            pasos: [
+                'Seleccionar zona con tejido celular subcutáneo íntegro (infraclavicular, deltoidea, abdominal o muslo anterior).',
+                'Realizar asepsia cutánea y formar pliegue cutáneo de 2.5 cm.',
+                'Insertar cánula en ángulo de 45° con el bisel hacia arriba y retirar aguja guía.',
+                'Fijar con apósito transparente dejando visible el sitio de inserción.',
+                'Rotular fecha de instalación (recambio cada 5 a 7 días o ante induración/eritema).'
+            ]
+        },
+
+        // --- BLOQUE II: ELIMINACIÓN URINARIA Y RENAL ---
+        {
+            id: 'PO_MED_05',
+            complejidad: 'COMPLEJIDAD MEDIA',
+            norma: 'NOM-045-SSA2-2005 / NIC 0580, 1876',
+            titulo: 'Instalación y Cambio de Catéter Urinario Permanente (Sonda Foley)',
+            pokayoke: 'Prohibido desconectar la unión sonda-bolsa recolectora (mantener circuito cerrado estricto); la bolsa debe permanecer siempre por debajo del nivel vesical sin tocar el suelo.',
+            nic: 'NIC 0580 (Sondaje vesical) / NIC 1876 (Cuidados del catéter urinario)',
+            noc: 'NOC 0503 (Eliminación urinaria) / NOC 0703 (Control de infección)',
+            insumos: [
+                'Sonda Foley estéril (Silicón o Látex calibre 14–18 Fr)',
+                'Bolsa recolectora de circuito cerrado con válvula antirreflujo',
+                'Campos estériles (sencillo y hendido) y guantes estériles',
+                'Lubricante urológico estéril hidrosoluble',
+                'Jeringa de 10 mL + agua inyectable estéril'
+            ],
+            pasos: [
+                'Explicar procedimiento, preservar privacidad e higiene perineal previa.',
+                'Abrir equipo estéril, calzar guantes estériles y verificar integridad del globo con agua inyectable.',
+                'Lubricar extremo distal de la sonda e introducir suavemente hasta obtener retorno urinario.',
+                'Avanzar 2–3 cm adicionales e inflar el globo con el volumen exacto indicado en el pabellón.',
+                'Fijar externamente en cara interna del muslo evitando tracción uretral y rotular fecha.'
+            ]
+        },
+        {
+            id: 'PO_MED_06',
+            complejidad: 'COMPLEJIDAD MEDIA',
+            norma: 'GPC Disfunción Vesical Neurogénica / NIC 0582',
+            titulo: 'Cateterismo Vesical Intermitente Limpio Domiciliario',
+            pokayoke: 'No rebasar intervalos de 4 a 6 horas entre vaciamientos para evitar sobredistensión vesical (>400 mL) y reflujo vesicoureteral.',
+            nic: 'NIC 0582 (Sondaje vesical: intermitente)',
+            noc: 'NOC 0503 (Eliminación urinaria) / NOC 1608 (Control de síntomas)',
+            insumos: [
+                'Sonda Nelaton calibre 12–16 Fr',
+                'Lubricante hidrosoluble estéril',
+                'Jabón neutro y gasas limpias',
+                'Recipiente graduado para medición de uresis'
+            ],
+            pasos: [
+                'Lavado de manos con agua y jabón y aseo de región genital.',
+                'Lubricar punta de la sonda Nelaton e introducir hasta vaciar completamente la vejiga.',
+                'Cuantificar volumen drenado y características macroscópicas de la orina.',
+                'Retirar sonda suavemente al cesar el flujo y registrar en balance hídrico.'
+            ]
+        },
+        {
+            id: 'PO_MED_07',
+            complejidad: 'COMPLEJIDAD ALTA',
+            norma: 'GPC Enfermedad Renal Crónica / NIC 2150',
+            titulo: 'Recambio de Bolsa en Diálisis Peritoneal Continua Ambulatoria (DPCA)',
+            pokayoke: 'Cerrar puertas y ventanas eliminando corrientes de aire; uso obligatorio de cubrebocas para operador y paciente antes de retirar el tapón Minicap (prohibido tocar la punta del conector).',
+            nic: 'NIC 2150 (Terapia de diálisis peritoneal)',
+            noc: 'NOC 0601 (Equilibrio hídrico) / NOC 0703 (Severidad de la infección)',
+            insumos: [
+                'Bolsa gemela de solución dializante prescrita (1.5%, 2.5% o 4.25%)',
+                'Tapón desinfectante con yodopovidona (Minicap)',
+                'Cubrebocas, solución alcoholada y pinzas de oclusión',
+                'Báscula colgante y recipiente graduado'
+            ],
+            pasos: [
+                'Verificar concentración de glucosa, fecha de caducidad, integridad y temperatura corporal (37°C) de la bolsa.',
+                'Colocar cubrebocas, realizar lavado quirúrgico de manos y desinfectar mesa de trabajo.',
+                'Conectar línea de transferencia con técnica aséptica sin contacto y abrir pinza para fase de drenaje (20 min).',
+                'Inspeccionar aspecto del líquido drenado (debe ser cristalino; turbidez alerta peritonitis) y pesar.',
+                'Purgar línea nueva, infundir solución dializante (10 min), pinzar y colocar tapón Minicap nuevo.'
+            ]
+        },
+
+        // --- BLOQUE III: DRENAJES, SONDAS ENTERALES Y ESTOMAS ---
+        {
+            id: 'PO_MED_08',
+            complejidad: 'COMPLEJIDAD MEDIA',
+            norma: 'NOM-004-SSA3-2012 / NIC 3662, 1870',
+            titulo: 'Manejo, Ordeño y Cuantificación de Drenajes Cerrados (Drenovac / Jackson-Pratt)',
+            pokayoke: 'Restablecer siempre el vacío negativo tras vaciar el reservorio; nunca pinzar ni ocluir el tubo de drenaje sin indicación quirúrgica expresa.',
+            nic: 'NIC 1870 (Cuidado del drenaje) / NIC 3662 (Cuidados de las heridas: drenaje cerrado)',
+            noc: 'NOC 1102 (Curación de la herida: por primera intención)',
+            insumos: [
+                'Guantes estériles y cubrebocas',
+                'Gasas estériles y solución antiséptica',
+                'Recipiente graduado para medición exacta en mL',
+                'Apósito estéril para sitio de salida'
+            ],
+            pasos: [
+                'Inspeccionar permeabilidad del tubo y punto de fijación cutánea.',
+                'Abrir tapón de vaciado evitando contaminar la boquilla y verter contenido en vaso graduado.',
+                'Comprimir completamente el reservorio (pera o acordeón) antes de cerrar el tapón para restituir succión.',
+                'Curar punto de inserción cutáneo y registrar volumen y características (seroso, hemático, purulento).'
+            ]
+        },
+        {
+            id: 'PO_MED_09',
+            complejidad: 'COMPLEJIDAD MEDIA',
+            norma: 'GPC Nutrición Enteral / NIC 1080',
+            titulo: 'Instalación y Posicionamiento de Sonda Nasogástrica / Enteral (SNG / SOG)',
+            pokayoke: 'Confirmar ubicación gástrica (aspiración de contenido gástrico / auscultación / pH) antes de iniciar cualquier infusión; suspender inmediatamente ante tos, cianosis o resistencia.',
+            nic: 'NIC 1080 (Sondaje gastrointestinal)',
+            noc: 'NOC 1004 (Estado nutricional) / NOC 1918 (Prevención de la aspiración)',
+            insumos: [
+                'Sonda Levin o poliuretano calibre 14–16 Fr',
+                'Lubricante hidrosoluble y jeringa asepto 50 mL',
+                'Estetoscopio y cinta de fijación hipoalergénica',
+                'Vaso con agua y popote (si el paciente coopera)'
+            ],
+            pasos: [
+                'Colocar al paciente en posición Fowler alta (45°–90°) y medir longitud (nariz-lóbulo oreja-apéndice xifoides).',
+                'Lubricar extremo distal e introducir por narina permeable dirigiendo hacia atrás y abajo.',
+                'Al llegar a faringe, solicitar deglución progresiva hasta alcanzar la marca medida.',
+                'Comprobar posición gástrica, fijar sin presionar ala nasal y rotular fecha de instalación.'
+            ]
+        },
+        {
+            id: 'PO_MED_10',
+            complejidad: 'COMPLEJIDAD MEDIA',
+            norma: 'NOM-022 / GPC Nutrición / NIC 1056, 2301',
+            titulo: 'Administración de Nutrición Enteral y Farmacoterapia por Sonda',
+            pokayoke: 'Mantener cabecera elevada 30°–45° durante la toma y hasta 45 minutos después; prohibido triturar fármacos de liberación prolongada o cubierta entérica.',
+            nic: 'NIC 1056 (Alimentación enteral por sonda) / NIC 2301 (Administración de medicación: enteral)',
+            noc: 'NOC 1008 (Estado nutricional: ingestión alimentaria y de líquidos)',
+            insumos: [
+                'Fórmula enteral prescrita a temperatura ambiente',
+                'Jeringa de 50 mL y agua purificada tibia',
+                'Mortero limpio (solo para fármacos triturables)'
+            ],
+            pasos: [
+                'Elevar cabecera de la cama a 30°–45° y verificar residuo gástrico previo.',
+                'Irrigar sonda con 20–30 mL de agua tibia antes de iniciar la fórmula o medicación.',
+                'Administrar medicamentos por separado diluidos en 15 mL de agua, lavando la sonda entre cada uno.',
+                'Al finalizar, irrigar nuevamente con 30 mL de agua para evitar obstrucción y cerrar tapón.'
+            ]
+        },
+        {
+            id: 'PO_MED_11',
+            complejidad: 'COMPLEJIDAD MEDIA',
+            norma: 'Protocolo Clínico EBE Estomaterapia / NIC 0480',
+            titulo: 'Manejo, Cambio de Barrera y Cuidado de Estomas Digestivos (Colostomía / Ileostomía)',
+            pokayoke: 'Recortar el orificio de la barrera hidrocoloide exactamente 1 a 2 mm mayor al diámetro del estoma (evitar exposición de piel periostomal al efluente ácido/enzimático).',
+            nic: 'NIC 0480 (Cuidados de la ostomía)',
+            noc: 'NOC 1101 (Integridad tisular: piel y membranas mucosas) / NOC 1615 (Autocuidado de la ostomía)',
+            insumos: [
+                'Sistema colector (barrera hidrocoloide + bolsa drenable)',
+                'Plantilla medidora de estoma y tijeras curvas',
+                'Agua tibia, gasas suaves y protector cutáneo en película / pasta'
+            ],
+            pasos: [
+                'Retirar suavemente la barrera anterior de arriba hacia abajo humedeciendo la piel.',
+                'Limpiar estoma y piel circundante únicamente con agua tibia y gasas suaves (sin alcohol ni jabones irritantes).',
+                'Medir diámetro del estoma, trazar y recortar la barrera hidrocoloide.',
+                'Aplicar película protectora periostomal, adherir barrera presionando 30 segundos y cerrar pinza distal.'
+            ]
+        },
+        {
+            id: 'PO_MED_12',
+            complejidad: 'COMPLEJIDAD MEDIA',
+            norma: 'NOM-004-SSA3-2012 / NIC 0440, 0450',
+            titulo: 'Enema Evacuante y Desimpactación Fecal Domiciliaria',
+            pokayoke: 'Colocar al paciente en decúbito lateral izquierdo (posición de Sims); detener inmediatamente la infusión si refiere dolor abdominal agudo, resistencia o sangrado rectal.',
+            nic: 'NIC 0440 (Entrenamiento intestinal) / NIC 0450 (Manejo del estreñimiento/impactación)',
+            noc: 'NOC 0501 (Eliminación intestinal)',
+            insumos: [
+                'Solución para enema prescrita a temperatura tibia (37°C)',
+                'Guantes no estériles, lubricante hidrosoluble y empapador clínico',
+                'Cómodo o acceso inmediato a sanitario'
+            ],
+            pasos: [
+                'Explicar procedimiento, proteger intimidad y colocar al paciente en posición de Sims izquierda.',
+                'Lubricar cánula rectal e introducir suavemente 7–10 cm en dirección al ombligo.',
+                'Instilar la solución lentamente permitiendo retención de 5 a 15 minutos según tolerancia.',
+                'Asistir evacuación y registrar características en Escala de Bristol.'
+            ]
+        },
+
+        // --- BLOQUE IV: CLÍNICA DE HERIDAS, UPP Y PIE DIABÉTICO ---
+        {
+            id: 'PO_MED_13',
+            complejidad: 'COMPLEJIDAD MEDIA',
+            norma: 'Protocolo Clínico EBE / NIC 3660, 3520',
+            titulo: 'Curación Avanzada de Heridas y Evaluación Escala PUSH',
+            pokayoke: 'Prohibido utilizar antisépticos citotóxicos (yodopovidona, agua oxigenada o alcohol) sobre tejido de granulación viable; irrigar únicamente con solución fisiológica 0.9% o antiséptico de PHMB/superoxidación.',
+            nic: 'NIC 3660 (Cuidados de las heridas) / NIC 3520 (Cuidados de las úlceras por presión)',
+            noc: 'NOC 1103 (Curación de la herida: por segunda intención)',
+            insumos: [
+                'Equipo de curación estéril y guantes estériles',
+                'Solución fisiológica 0.9% o solución electrolizada de superoxidación',
+                'Apósito primario según lecho (Hidrocoloide / Alginato / Hidrogel / Espuma)',
+                'Regla milimetrada desechable para medición PUSH'
+            ],
+            pasos: [
+                'Retirar apósito previo humedeciendo si existe adherencia al lecho.',
+                'Medir largo x ancho (cm), evaluar tipo de tejido predominante y exudado (Escala PUSH).',
+                'Irrigar con solución fisiológica 0.9% a presión suave arrastrando detritos sin lesionar granulación.',
+                'Secar piel peri-lesional y aplicar protector cutáneo de barrera.',
+                'Colocar cubierta primaria seleccionada en ambiente húmedo y programar fecha de recambio.'
+            ]
+        },
+        {
+            id: 'PO_MED_14',
+            complejidad: 'COMPLEJIDAD ALTA',
+            norma: 'GPC Pie Diabético / NIC 3660, 1660',
+            titulo: 'Curación Especializada de Pie Diabético y Descarga de Presión',
+            pokayoke: 'Evaluar pulsos pedio/tibial posterior y temperatura distal antes de desbridar; prohibido realizar desbridamiento cortante en úlceras isquémicas con escara seca sin valoración vascular.',
+            nic: 'NIC 1660 (Cuidados de los pies) / NIC 3660 (Cuidados de las heridas)',
+            noc: 'NOC 1103 (Curación de la herida) / NOC 0407 (Perfusión tisular: periférica)',
+            insumos: [
+                'Equipo de curación estéril y monofilamento/diapasón (valoración neuropática)',
+                'Solución fisiológica 0.9% y antiséptico no citotóxico',
+                'Apósito antimicrobiano (Plata / PHMB / Alginato) y vendaje de sujeción sin compresión',
+                'Dispositivo de descarga plantar (férula/zapato postquirúrgico)'
+            ],
+            pasos: [
+                'Valorar signos de infección (eritema >2 cm, calor local, exudado purulento, fetidez) y pulsos distales.',
+                'Limpiar suavemente la úlcera con solución fisiológica e irrigar trayectos socavados.',
+                'Retirar hiperqueratosis perilesional si no existe compromiso isquémico.',
+                'Aplicar apósito primario según nivel de exudado, vendar sin generar torniquete y verificar descarga.'
+            ]
+        },
+        {
+            id: 'PO_MED_15',
+            complejidad: 'COMPLEJIDAD MEDIA',
+            norma: 'GPC Prevención UPP / NIC 3540, 0840',
+            titulo: 'Prevención de Úlceras por Presión y Protocolo Postural (Escala Norton/Braden)',
+            pokayoke: 'Prohibido masajear prominencias óseas enrojecidas (eritema no blanqueable) y prohibido utilizar cojines tipo "dona" o flotadores que concentran isquemia periférica.',
+            nic: 'NIC 3540 (Prevención de úlceras por presión) / NIC 0840 (Cambio de posición)',
+            noc: 'NOC 1101 (Integridad tisular: piel y membranas mucosas)',
+            insumos: [
+                'Ácidos grasos hiperoxigenados (AGHO) o crema emoliente de barrera',
+                'Almohadas de posicionamiento y superficie especial de manejo de presión (SEMP)',
+                'Sábanas clínicas limpias y sin arrugas'
+            ],
+            pasos: [
+                'Aplicar Escala Norton / Braden al inicio de turno y revisar zonas de apoyo (sacro, talones, trocánteres, occipucio).',
+                'Ejecutar cambios posturales cada 2 horas alternando decúbito dorsal 30° y laterales.',
+                'Mantener talones libres de contacto con el colchón ("talones flotantes").',
+                'Aplicar AGHO con toques suaves en piel íntegra y controlar humedad por incontinencia.'
+            ]
+        },
+        {
+            id: 'PO_MED_16',
+            complejidad: 'COMPLEJIDAD MEDIA',
+            norma: 'NOM-004-SSA3-2012 / NIC 3620',
+            titulo: 'Retiro de Puntos de Sutura y Grapas Quirúrgicas',
+            pokayoke: 'Cortar el hilo quirúrgico siempre por debajo del nudo a ras de piel para evitar que la porción externa contaminada atraviese el trayecto subcutáneo al traccionar.',
+            nic: 'NIC 3620 (Sutura / Retiro de material de cierre quirúrgico)',
+            noc: 'NOC 1102 (Curación de la herida: por primera intención)',
+            insumos: [
+                'Equipo estéril de retiro de puntos (pinza Adson sin dientes + tijera Littauer o quitagrapas)',
+                'Clorhexidina 2% o solución antiséptica y gasas estériles',
+                'Tiras de aproximación cutánea (Steri-Strip)'
+            ],
+            pasos: [
+                'Verificar orden médica y confirmar afrontamiento completo de bordes sin dehiscencia ni infección.',
+                'Limpiar herida quirúrgica del centro a la periferia con antiséptico.',
+                'Retirar puntos alternos inicialmente para comprobar estabilidad de la cicatriz.',
+                'Aplicar tiras de aproximación cutánea si se requiere refuerzo y educar sobre protección solar.'
+            ]
+        },
+
+        // --- BLOQUE V: VÍA AÉREA, OXIGENOTERAPIA Y TRAQUEOSTOMÍA ---
+        {
+            id: 'PO_MED_17',
+            complejidad: 'COMPLEJIDAD ALTA',
+            norma: 'NOM-004-SSA3-2012 / NIC 3180, 3160',
+            titulo: 'Cuidados de Traqueostomía, Cambio de Endocánula y Aspiración de Secreciones',
+            pokayoke: 'Preoxigenar al 100% antes de aspirar; cada pase de sonda de aspiración no debe exceder 10 a 15 segundos y la succión se aplica únicamente al retirar la sonda en movimiento rotatorio.',
+            nic: 'NIC 3180 (Manejo de las vías aéreas artificiales) / NIC 3160 (Aspiración de las vías aéreas)',
+            noc: 'NOC 0410 (Estado respiratorio: permeabilidad de las vías respiratorias)',
+            insumos: [
+                'Sondas de aspiración estériles calibre adecuado (<50% diámetro interno de cánula)',
+                'Aspirador portátil funcional (presión 80–120 mmHg en adulto)',
+                'Guantes estériles, cubrebocas, gafas protectoras y solución fisiológica estéril',
+                'Endocánula de repuesto, gasas precortadas y cinta de sujeción'
+            ],
+            pasos: [
+                'Colocar al paciente en posición Semi-Fowler (30°–45°) y monitorizar SpO2 y FC.',
+                'Higiene de manos, colocación de EPP y apertura de sonda estéril conectada al aspirador.',
+                'Introducir sonda sin aspirar hasta encontrar resistencia o estimular tos, retirar 1 cm y succionar girando (<15 seg).',
+                'Retirar y limpiar endocánula con solución estéril y cepillo suave, secar y reinsertar.',
+                'Curar estoma traqueal y cambiar gasa protectora y cinta de fijación verificando holgura de 1 dedo.'
+            ]
+        },
+        {
+            id: 'PO_MED_18',
+            complejidad: 'COMPLEJIDAD MEDIA',
+            norma: 'GPC Oxigenoterapia Domiciliaria / NIC 3320, 3210',
+            titulo: 'Oxigenoterapia, Nebulizaciones y Fisioterapia Pulmonar Domiciliaria',
+            pokayoke: 'En pacientes con EPOC retenedores de CO2, mantener SpO2 objetivo entre 88% y 92% evitando flujos altos no titulados; prohibido fumar o encender flamas cerca del concentrador/tanque.',
+            nic: 'NIC 3320 (Oxigenoterapia) / NIC 3210 (Manejo del asma / Nebulización)',
+            noc: 'NOC 0402 (Estado respiratorio: intercambio gaseoso)',
+            insumos: [
+                'Concentrador o tanque de oxígeno medicinal con flujómetro',
+                'Puntas nasales o mascarilla con reservorio y vaso humidificador con agua estéril',
+                'Micronebulizador y medicación broncodilatadora prescrita',
+                'Oxímetro de pulso'
+            ],
+            pasos: [
+                'Verificar flujo prescrito (L/min), nivel de agua estéril en humidificador y permeabilidad de líneas.',
+                'Colocar dispositivo nasal/facial protegiendo pabellones auriculares y puente nasal.',
+                'Para nebulización, diluir fármaco en 3–4 mL de solución fisiológica 0.9% con flujo de 6–8 L/min hasta terminar niebla.',
+                'Realizar ejercicios de respiración diafragmática, tos asistida y registrar SpO2 pre y post intervención.'
+            ]
+        },
+
+        // --- BLOQUE VI: FARMACOTERAPIA, METABÓLICO Y TOMA DE MUESTRAS ---
+        {
+            id: 'PO_MED_19',
+            complejidad: 'COMPLEJIDAD MEDIA',
+            norma: 'Acciones Esenciales Seguridad del Paciente / NIC 2300',
+            titulo: 'Ministración Segura de Medicamentos (10 Correctos y Doble Verificación)',
+            pokayoke: 'Verificar alergias registradas antes de preparar cualquier fármaco; ejecutar Doble Verificación obligatoria en anticoagulantes, insulinas, opioides y electrolitos concentrados.',
+            nic: 'NIC 2300 (Administración de medicación)',
+            noc: 'NOC 2301 (Respuesta a la medicación)',
+            insumos: [
+                'Cardex activo y receta médica vigente',
+                'Medicamento verificado (nombre genérico, dosis, caducidad)',
+                'Jeringas, diluyentes compatibles y torundas alcoholadas'
+            ],
+            pasos: [
+                'Confirmar paciente correcto, medicamento correcto, dosis, vía, hora y caducidad.',
+                'Verificar velocidad de infusión y compatibilidad de dilución en vía intravenosa.',
+                'Administrar fármaco observando tolerancia inmediata.',
+                'Registrar hora exacta de aplicación en Cardex y vigilar posibles reacciones adversas (RAM).'
+            ]
+        },
+        {
+            id: 'PO_MED_20',
+            complejidad: 'COMPLEJIDAD MEDIA',
+            norma: 'NOM-015-SSA2-2010 / NIC 2120, 2130',
+            titulo: 'Control Glucémico Capilar y Aplicación de Insulinas (Basal / Rescate)',
+            pokayoke: 'Confirmar cifra de glucemia capilar antes de cargar insulina; prohibido aplicar insulina de acción rápida si glucemia <70 mg/dL (activar protocolo de hipoglucemia inmediatamente).',
+            nic: 'NIC 2120 (Manejo de la hiperglucemia) / NIC 2130 (Manejo de la hipoglucemia)',
+            noc: 'NOC 2300 (Nivel de glucemia)',
+            insumos: [
+                'Glucómetro calibrado, tiras reactivas vigentes y lancetas estériles',
+                'Vial o pluma de insulina prescrita (en cadena de frío 2–8°C)',
+                'Jeringa para insulina (U-100) o aguja ultrafina (4–6 mm)'
+            ],
+            pasos: [
+                'Realizar punción capilar en bordes laterales de falange distal (rotando dedos) y registrar glucemia.',
+                'Calcular unidades exactas según esquema médico y realizar doble verificación.',
+                'Rotar sitio de aplicación subcutánea (abdomen dejando 2 dedos alrededor del ombligo, cara externa de muslos o brazos).',
+                'Inyectar en ángulo de 90° sin masajear posterior a la aplicación y desechar punzocortante en RPBI.'
+            ]
+        },
+        {
+            id: 'PO_MED_21',
+            complejidad: 'COMPLEJIDAD MEDIA',
+            norma: 'NOM-007-SSA3-2011 / NIC 4238',
+            titulo: 'Toma de Muestras Sanguíneas Venosas en Domicilio (Flebotomía)',
+            pokayoke: 'Rotular los tubos con dos identificadores del paciente inmediatamente frente al paciente/familiar tras la extracción; no mantener el torniquete más de 1 minuto (evita hemoconcentración).',
+            nic: 'NIC 4238 (Flebotomía: muestra de sangre venosa)',
+            noc: 'NOC 1902 (Control del riesgo)',
+            insumos: [
+                'Sistema de extracción al vacío (camisa + aguja múltiple) o jeringa estéril',
+                'Tubos de recolección según orden de llenado (Azul, Rojo/Amarillo, Lila, Gris)',
+                'Torniquete, alcohol isopropílico 70%, gasas estériles y contenedor RPBI',
+                'Gradilla y hielera de transporte biológico'
+            ],
+            pasos: [
+                'Verificar condiciones de ayuno y orden de estudios de laboratorio.',
+                'Aplicar torniquete (<60 seg), realizar asepsia circular y dejar secar alcohol.',
+                'Puncionar vena en ángulo de 15°–30°, llenar tubos respetando orden de aditivos e invertir suavemente 5–8 veces.',
+                'Retirar torniquete antes de extraer aguja, hacer hemostasia directa 3 minutos y rotular tubos.'
+            ]
+        },
+        {
+            id: 'PO_MED_22',
+            complejidad: 'COMPLEJIDAD MEDIA',
+            norma: 'NOM-004-SSA3-2012 / NIC 0590',
+            titulo: 'Toma de Muestra de Orina para Urocultivo (Chorro Medio / Sonda)',
+            pokayoke: 'En pacientes con sonda Foley, aspirar la muestra únicamente desde el puerto de muestreo desinfectado con alcohol 70%; prohibido tomar muestra de la bolsa recolectora.',
+            nic: 'NIC 0590 (Manejo de la eliminación urinaria)',
+            noc: 'NOC 0503 (Eliminación urinaria)',
+            insumos: [
+                'Frasco estéril de boca ancha con tapa de rosca',
+                'Gasas estériles, jabón neutro / alcohol 70% y jeringa estéril (si tiene sonda)',
+                'Etiqueta de identificación'
+            ],
+            pasos: [
+                'Si es micción espontánea: realizar aseo genital, desechar primer chorro y recolectar chorro medio directo en frasco estéril.',
+                'Si es por sonda: pinzar tubo 15 min, desinfectar puerto con alcohol 70% y aspirar 10 mL con jeringa estéril.',
+                'Cerrar herméticamente sin tocar interior del frasco, rotular y mantener refrigerada (2–8°C) si tarda >1h en llegar al laboratorio.'
+            ]
+        },
+
+        // --- BLOQUE VII: SEGURIDAD DEL PACIENTE Y CUIDADOS PALIATIVOS ---
+        {
+            id: 'PO_MED_23',
+            complejidad: 'COMPLEJIDAD BAJA',
+            norma: 'Acción Esencial 6 Seguridad / NIC 6490',
+            titulo: 'Prevención de Caídas y Movilización Segura en Domicilio (Escala Downton)',
+            pokayoke: 'Evaluar riesgo de caída antes de levantar al paciente; nunca intentar detener una caída con el cuerpo (acompañar descenso protegiendo cabeza) y mantener barandales/frenos activados.',
+            nic: 'NIC 6490 (Prevención de caídas)',
+            noc: 'NOC 1909 (Conducta de prevención de caídas)',
+            insumos: [
+                'Escala de valoración Downton',
+                'Calzado cerrado antiderrapante y auxiliares de marcha (andadera/bastón) ajustados',
+                'Iluminación nocturna y despeje de alfombras/cables'
+            ],
+            pasos: [
+                'Aplicar Escala Downton identificando fármacos sedantes, hipotensores o déficit motor/visual.',
+                'Sentar al paciente en el borde de la cama durante 2 minutos antes de ponerlo de pie (prevenir hipotensión ortostática).',
+                'Asistir transferencias cama-silla-baño utilizando mecánica corporal adecuada.',
+                'Asegurar timbre o teléfono al alcance del paciente antes de retirarse de la habitación.'
+            ]
+        },
+        {
+            id: 'PO_MED_24',
+            complejidad: 'COMPLEJIDAD MEDIA',
+            norma: 'NOM-011-SSA3-2014 Cuidados Paliativos / NIC 5260, 1400',
+            titulo: 'Cuidados Paliativos, Manejo del Dolor (ALICIA) y Confort Integral',
+            pokayoke: 'Administrar analgesia pautada por horario fijo (reloj en mano) y nunca "solo por razón necesaria" en dolor oncológico o crónico severo; mantener dosis de rescate disponibles.',
+            nic: 'NIC 1400 (Manejo del dolor) / NIC 5260 (Cuidados en la agonía y confort)',
+            noc: 'NOC 2102 (Nivel del dolor) / NOC 2008 (Estado de comodidad)',
+            insumos: [
+                'Escala EVA y semiología ALICIA',
+                'Esquema analgésico prescrito y vía subcutánea/oral permeable',
+                'Insumos para higiene bucal suave, lubricación labial y cambios posturales de confort'
+            ],
+            pasos: [
+                'Valorar intensidad y características del dolor (ALICIA), disnea, náusea o agitación terminal.',
+                'Administrar medicación analgésica/sintomática en horario estricto y registrar respuesta a los 30 minutos.',
+                'Realizar cuidados de confort (aseo bucal con gasa húmeda, hidratación de mucosas, ambiente tranquilo).',
+                'Brindar acompañamiento empático y orientación clara al cuidador primario sobre signos esperados.'
+            ]
+        }
+    ]; 
+function turnoBloqueadoPor15MinBase(turno) {
+    const fechaSel = document.getElementById('h24-fecha')?.value;
+    const hoyISO = new Date().toISOString().slice(0, 10);
+    if (!fechaSel || fechaSel < hoyISO) return true;
+    const cfg = VENTANAS_TURNO_MUVIEL[turno];
+    if (!cfg) return false;
+    const d = new Date();
+    const ahoraMin = d.getHours() * 60 + d.getMinutes();
+    const finConGracia = cfg.finMin + 15;
+    if (turno === 'nocturno_a') {
+        const minAjustado = ahoraMin < 360 ? ahoraMin + 1440 : ahoraMin;
+        return minAjustado > finConGracia;
+    }
+    return ahoraMin > finConGracia;
+}
+
+    window.addEventListener('DOMContentLoaded', () => {
+        const sesion = verificarGuardiaPagina(false);
+        if (!sesion) return;
+
+        pacienteActual = obtenerPacienteActivo();
+        if (!pacienteActual) {
+            alert('Selecciona un paciente activo desde la consola.');
+            window.location.href = './index.html';
+            return;
+        }
+
+        pacienteActual.signos24h = pacienteActual.signos24h || [];
+        pacienteActual.medicamentos = pacienteActual.medicamentos || [];
+        pacienteActual.dispositivos = pacienteActual.dispositivos || [];
+        pacienteActual.heridas = pacienteActual.heridas || [];
+        pacienteActual.sivedLogs = pacienteActual.sivedLogs || [];
+        pacienteActual.bitacora = pacienteActual.bitacora || [];
+
+        document.getElementById('hdr-pac-sub').innerText = `${pacienteActual.nombre} (${pacienteActual.id}) • Dx: ${pacienteActual.dx}`;
+        document.getElementById('h24-nombre').value = pacienteActual.nombre;
+
+        const ahora = new Date();
+        const hoyISO = ahora.toISOString().split('T')[0];
+        const horaStr = ahora.toTimeString().slice(0, 5);
+        document.getElementById('h24-fecha').value = hoyISO;
+        document.getElementById('cap-hora').value = horaStr;
+        document.getElementById('m-fecha-inicio').value = hoyISO;
+        document.getElementById('d-fecha-hora').value = `${hoyISO}T${horaStr}`;
+        document.getElementById('h-hora-curacion').value = horaStr;
+
+        if (pacienteActual.alergias && pacienteActual.alergias.toLowerCase() !== 'ninguna') {
+            document.getElementById('hdr-alergia-pill').classList.remove('hidden');
+            document.getElementById('hdr-alergia-txt').innerText = `Alergia: ${pacienteActual.alergias}`;
+        }
+
+        recalcularSomatometriaYKDIGO();
+        recalcularPUSH();
+        calcularProximoRecambioHerida();
+        renderizarTodoEnfermeria();
+        const turnoAuto = typeof detectarTurnoActualPorHora === 'function' ? detectarTurnoActualPorHora() : null;
+const sel = document.getElementById('soapie-turno-sel');
+if (sel && turnoAuto) sel.value = turnoAuto;
+const badgeT = document.getElementById('badge-turno-ventana');
+if (badgeT && turnoAuto && window.VENTANAS_TURNO_MUVIEL) {
+    badgeT.innerText = `Turno: ${VENTANAS_TURNO_MUVIEL[turnoAuto]?.label || turnoAuto}`;
+}
+const liqH = document.getElementById('liq-hora');
+if (liqH && !liqH.value) liqH.value = new Date().toTimeString().slice(0, 5);
+if (typeof cargarTurnoSOAPIE === 'function') cargarTurnoSOAPIE();
+if (typeof evaluarClasificacionYSemaforo === 'function') evaluarClasificacionYSemaforo();
+    });
+window.addEventListener('pageshow', () => {
+    if (typeof verificarGuardiaPagina === 'function') verificarGuardiaPagina(false);
+    if (navigator.onLine) window.MUVIEL_CLOUD?.sincronizarPendientes?.();
+    if (typeof renderizarTodoEnfermeria === 'function') renderizarTodoEnfermeria();
+});
+
+    function cambiarAreaEnf(area) {
+        ['hoja24', 'cardex', 'dispositivos', 'heridas', 'soapie'].forEach(a => {
+            document.getElementById(`area-enf-${a}`).classList.toggle('hidden', a !== area);
+            document.getElementById(`tab-enf-${a}`).className = a === area
+                ? 'px-3.5 py-2 rounded-xl bg-clinical-petrol text-white font-bold shadow-xs'
+                : 'px-3.5 py-2 rounded-xl bg-white text-slate-700 border border-slate-200 font-bold hover:bg-slate-50';
+        });
+        renderizarTodoEnfermeria();
+    }
+
+    function renderizarTodoEnfermeria() {
+        renderGraficoControl24h();
+        renderCardexActivo();
+        renderDispositivosActivos();
+        renderHeridasYSIVED();
+        renderBitacoraSOAPIE();
+    }
+ 
+     let sopSeleccionadoActual = null;
+
+    function abrirModalSOP(codigoPreseleccionado = null) {
+        document.getElementById('modal-sop').classList.remove('hidden');
+        if (codigoPreseleccionado) {
+            verDetalleSOP(codigoPreseleccionado);
+        } else {
+            volverCatalogoSOP();
+        }
+    }
+
+    function cerrarModalSOP() {
+        document.getElementById('modal-sop').classList.add('hidden');
+    }
+
+    function volverCatalogoSOP() {
+        document.getElementById('sop-vista-detalle').classList.add('hidden');
+        document.getElementById('sop-vista-catalogo').classList.remove('hidden');
+        renderListaCatalogoSOP();
+    }
+
+    function renderListaCatalogoSOP() {
+        const cont = document.getElementById('sop-lista-tarjetas');
+        if (!cont) return;
+        const q = (document.getElementById('sop-buscador')?.value || '').toLowerCase().trim();
+        const filtrados = CATALOGO_SOP_EBE.filter(s =>
+            `${s.titulo} ${s.norma} ${s.complejidad}`.toLowerCase().includes(q)
+        );
+
+        cont.innerHTML = filtrados.map(s => `
+            <div onclick="verDetalleSOP('${s.id}')" class="p-3.5 rounded-xl bg-white hover:bg-brand-50/50 border border-slate-200 hover:border-brand-500 cursor-pointer transition flex justify-between items-center gap-3 shadow-2xs">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2 text-[10px]">
+                        <span class="font-extrabold text-brand-700 uppercase">${s.complejidad}</span>
+                        <span class="text-slate-400 font-mono">${s.norma}</span>
+                    </div>
+                    <p class="font-bold text-slate-900 text-xs sm:text-sm mt-1">${s.titulo}</p>
+                </div>
+                <span class="text-brand-600 font-bold text-sm shrink-0">→</span>
+            </div>
+        `).join('');
+    }
+
+    function verDetalleSOP(id) {
+        const sop = CATALOGO_SOP_EBE.find(s => s.id === id);
+        if (!sop) return;
+        sopSeleccionadoActual = sop;
+
+        document.getElementById('sop-det-meta').innerText = `${sop.complejidad} • ${sop.norma}`;
+        document.getElementById('sop-det-titulo').innerText = sop.titulo;
+        document.getElementById('sop-det-pokayoke').innerText = sop.pokayoke;
+        document.getElementById('sop-det-nic').innerText = sop.nic;
+        document.getElementById('sop-det-noc').innerText = sop.noc;
+
+        document.getElementById('sop-det-insumos').innerHTML = sop.insumos.map(ins => `<li>${ins}</li>`).join('');
+        document.getElementById('sop-det-pasos').innerHTML = sop.pasos.map((paso, i) => `
+            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-slate-50 hover:bg-brand-50/40 border border-slate-100 cursor-pointer text-slate-700">
+                <input type="checkbox" class="mt-0.5 accent-brand-600 rounded">
+                <span><strong class="text-brand-700 font-mono mr-1">${i + 1}.</strong> ${paso}</span>
+            </label>
+        `).join('');
+
+        document.getElementById('sop-vista-catalogo').classList.add('hidden');
+        document.getElementById('sop-vista-detalle').classList.remove('hidden');
+    }
+
+    function registrarSOPenBitacora() {
+        if (!sopSeleccionadoActual || !pacienteActual) return;
+        const sesion = obtenerSesionActual() || {};
+        const sop = sopSeleccionadoActual;
+
+        pacienteActual.bitacora = pacienteActual.bitacora || [];
+        pacienteActual.bitacora.unshift({
+            id: 'SOP-' + Date.now(),
+            fecha: new Date().toLocaleString('es-MX'),
+            autorUid: sesion.uid,
+            autorNombre: sesion.nombre || 'Profesional Enfermería',
+            autorCedula: sesion.cedula || '---',
+            s: `Paciente acepta y tolera ejecución de procedimiento estandarizado (${sop.titulo}).`,
+            o: `Procedimiento ejecutado bajo ${sop.norma} cumpliendo barrera de seguridad Poka-Yoke.`,
+            a: `${sop.nic} — Vigilancia de seguridad clínica e integridad tisular.`,
+            p: `Evaluar respuesta esperada conforme a ${sop.noc}.`,
+            i: `Ejecución de protocolo: ${sop.titulo}. Insumos verificados: ${sop.insumos.slice(0, 3).join(', ')}.`,
+            e: `Procedimiento concluido sin incidentes ni complicaciones inmediatas.`,
+            firmaDigital: null
+        });
+
+        guardarStorage();
+        cerrarModalSOP();
+        cambiarAreaEnf('soapie');
+        alert(`✅ Protocolo "${sop.titulo}" registrado automáticamente en la Bitácora SOAPIE del paciente.`);
+    }
+    // =========================================================================
+    // ÁREA 1: GRÁFICO DE CONTROL CONTINUO 00:00 A 24:00 (SIN SOBRESCRIBIR)
+    // =========================================================================
+    function recalcularSomatometriaYKDIGO() {
+        const peso = parseFloat(document.getElementById('h24-peso').value) || 70;
+        const talla = parseFloat(document.getElementById('h24-talla').value) || 1.65;
+        document.getElementById('h24-imc').value = talla > 0 ? (peso / (talla * talla)).toFixed(1) : '--';
+        renderGraficoControl24h();
+    }
+
+    function guardarSignosContinuos(e) {
+        e.preventDefault();
+        const sesion = obtenerSesionActual() || {};
+        const horaStr = document.getElementById('cap-hora').value;
+        const [hh, mm] = horaStr.split(':').map(Number);
+        const minutosDesdeCero = (hh * 60) + (mm || 0);
+
+        pacienteActual.signos24h.push({
+            id: Date.now(),
+            fecha: document.getElementById('h24-fecha').value,
+            hora: horaStr,
+            minutosDia: minutosDesdeCero,
+            ta: document.getElementById('cap-ta').value.trim(),
+            fc: parseInt(document.getElementById('cap-fc').value, 10) || 0,
+            fr: parseInt(document.getElementById('cap-fr').value, 10) || 0,
+            temp: parseFloat(document.getElementById('cap-temp').value) || 36.5,
+            spo2: parseInt(document.getElementById('cap-spo2').value, 10) || 98,
+            glu: document.getElementById('cap-glu').value || '',
+            eva: document.getElementById('cap-eva').value || '0',
+            ingresos: parseFloat(document.getElementById('cap-ing').value) || 0,
+            uresis: parseFloat(document.getElementById('cap-uresis').value) || 0,
+            otrosEgr: parseFloat(document.getElementById('cap-otros-egr').value) || 0,
+            responsable: `${sesion.nombre || 'Enfermería'} (${sesion.cedula || '---'})`
+        });
+
+        guardarStorage();
+        document.getElementById('cap-ing').value = 0;
+        document.getElementById('cap-uresis').value = 0;
+        document.getElementById('cap-otros-egr').value = 0;
+        renderGraficoControl24h();
+    }
+
+    function renderGraficoControl24h() {
+        const fechaSel = document.getElementById('h24-fecha').value;
+        const tomas = (pacienteActual.signos24h || [])
+            .filter(r => !fechaSel || r.fecha === fechaSel)
+            .map(r => {
+                if (typeof r.minutosDia !== 'number' && r.hora) {
+                    const [h, m] = r.hora.split(':').map(Number);
+                    r.minutosDia = (h * 60) + (m || 0);
+                }
+                return r;
+            })
+            .sort((a, b) => (a.minutosDia || 0) - (b.minutosDia || 0));
+
+        // 1. Renderizar SVG de Gráfico de Control 00:00 -> 24:00
+        const svg = document.getElementById('svg-grafico-control');
+        const W = 900, H = 260, padL = 45, padR = 25, padT = 25, padB = 35;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        let gridHtml = '';
+        // Marcas cada 2 horas de 00:00 a 24:00
+        for (let h = 0; h <= 24; h += 2) {
+            const x = padL + (h / 24) * plotW;
+            gridHtml += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + plotH}" stroke="#e2e8f0" stroke-width="1"/>`;
+            gridHtml += `<text x="${x}" y="${H - 12}" text-anchor="middle" font-size="10" font-family="monospace" fill="#64748b">${String(h).padStart(2, '0')}:00</text>`;
+        }
+        // Líneas guía horizontales
+        [0, 0.25, 0.5, 0.75, 1].forEach(f => {
+            const y = padT + f * plotH;
+            gridHtml += `<line x1="${padL}" y1="${y}" x2="${padL + plotW}" y2="${y}" stroke="#cbd5e1" stroke-dasharray="3,3" stroke-width="1"/>`;
+        });
+
+        if (tomas.length === 0) {
+            gridHtml += `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="12" fill="#94a3b8">Sin registros en esta jornada. Captura una toma arriba para graficar su punto exacto entre 00:00 y 24:00.</text>`;
+            svg.innerHTML = gridHtml;
+        } else {
+            const ptsTemp = [], ptsFc = [], ptsSis = [], ptsSpo2 = [];
+            let etiquetasPuntos = '';
+
+            tomas.forEach(t => {
+                const x = padL + ((t.minutosDia || 0) / 1440) * plotW;
+                // Normalización a escala visual 0..1
+                const normTemp = Math.min(1, Math.max(0, (Number(t.temp) - 35) / 5.5));
+                const normFc = Math.min(1, Math.max(0, (Number(t.fc) - 40) / 130));
+                const sis = parseInt(String(t.ta || '120/80').split('/')[0], 10) || 120;
+                const normSis = Math.min(1, Math.max(0, (sis - 60) / 140));
+                const normSpo2 = Math.min(1, Math.max(0, (Number(t.spo2) - 80) / 20));
+
+                const yT = padT + plotH - (normTemp * plotH);
+                const yF = padT + plotH - (normFc * plotH);
+                const yS = padT + plotH - (normSis * plotH);
+                const yO = padT + plotH - (normSpo2 * plotH);
+
+                ptsTemp.push(`${x},${yT}`);
+                ptsFc.push(`${x},${yF}`);
+                ptsSis.push(`${x},${yS}`);
+                ptsSpo2.push(`${x},${yO}`);
+
+                etiquetasPuntos += `
+                    <line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + plotH}" stroke="#00a887" stroke-width="1" opacity="0.35"/>
+                    <text x="${x}" y="${padT - 8}" text-anchor="middle" font-size="9" font-family="monospace" font-weight="bold" fill="#0b2936">${t.hora}</text>
+                    <circle cx="${x}" cy="${yT}" r="4.5" fill="#e11d48" stroke="#fff" stroke-width="1.2"/>
+                    <text x="${x + 6}" y="${yT - 3}" font-size="8.5" font-weight="bold" fill="#be123c">${t.temp}°</text>
+                    <circle cx="${x}" cy="${yF}" r="4.5" fill="#008f73" stroke="#fff" stroke-width="1.2"/>
+                    <text x="${x + 6}" y="${yF + 8}" font-size="8.5" font-weight="bold" fill="#00725c">${t.fc}</text>
+                    <circle cx="${x}" cy="${yS}" r="4" fill="#4f46e5" stroke="#fff" stroke-width="1"/>
+                    <circle cx="${x}" cy="${yO}" r="4" fill="#d97706" stroke="#fff" stroke-width="1"/>
+                `;
+            });
+
+            const poly = (arr, color) => arr.length > 1
+                ? `<polyline fill="none" stroke="${color}" stroke-width="2" points="${arr.join(' ')}"/>`
+                : '';
+
+            svg.innerHTML = gridHtml
+                + poly(ptsTemp, '#e11d48')
+                + poly(ptsFc, '#008f73')
+                + poly(ptsSis, '#4f46e5')
+                + poly(ptsSpo2, '#d97706')
+                + etiquetasPuntos;
+        }
+         // 2. KPIs, Pérdidas Insensibles Dinámicas por Temperatura y Balance
+        const peso = parseFloat(document.getElementById('h24-peso').value) || 70;
+        let totIng = 0, totUresis = 0, totOtros = 0;
+        tomas.forEach(r => {
+            totIng += Number(r.ingresos || 0);
+            totUresis += Number(r.uresis || r.egresos || 0);
+            totOtros += Number(r.otrosEgr || 0);
+        });
+
+        // Detección automática de pico febril en la jornada para ajustar factor de PI
+        const tempMaxDia = tomas.length ? Math.max(...tomas.map(x => Number(x.temp) || 36.5)) : 36.5;
+        let factorPI = 0.5;
+        let etiquetaFactorPI = 'Factor 0.5 (Normotermia)';
+
+        if (tempMaxDia >= 40.0) {
+            factorPI = 1.0;
+            etiquetaFactorPI = `Factor 1.0 (Hiperpirexia ${tempMaxDia.toFixed(1)}°C)`;
+        } else if (tempMaxDia >= 39.0) {
+            factorPI = 0.7;
+            etiquetaFactorPI = `Factor 0.7 (Fiebre ${tempMaxDia.toFixed(1)}°C)`;
+        } else if (tempMaxDia >= 38.0) {
+            factorPI = 0.6;
+            etiquetaFactorPI = `Factor 0.6 (Fiebre ${tempMaxDia.toFixed(1)}°C)`;
+        }
+
+        const horasObs = Math.max(1, tomas.length);
+        const promKdigo = totUresis / peso / horasObs;
+        const perdInsens = Math.round(peso * factorPI * 24);
+        const balNeto = totIng - (totUresis + totOtros + perdInsens);
+
+        document.getElementById('kpi-tomas-hoy').innerText = tomas.length;
+        document.getElementById('kpi-temp-max').innerText = tomas.length ? `${tempMaxDia.toFixed(1)} °C` : '-- °C';
+        document.getElementById('kpi-fc-max').innerText = tomas.length ? `${Math.max(...tomas.map(x => Number(x.fc)))} lpm` : '-- lpm';
+        document.getElementById('gu-tot-uresis').innerText = `${totUresis} mL`;
+        document.getElementById('gu-prom-kdigo').innerText = `${promKdigo.toFixed(2)}`;
+        document.getElementById('gu-bal-neto').innerHTML = `${balNeto >= 0 ? '+' : ''}${balNeto} mL <span class="block text-[9px] font-normal text-slate-500">PI: ${perdInsens} mL • ${etiquetaFactorPI}</span>`;      
+
+        // 3. Tabla Cronológica Completa
+        const tbody = document.getElementById('tbody-tomas-continuas');
+        tbody.innerHTML = tomas.length === 0
+            ? '<tr><td colspan="8" class="p-5 text-center text-slate-400">No hay registros en la fecha seleccionada.</td></tr>'
+            : tomas.slice().reverse().map(t => `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-2.5 font-mono font-bold text-brand-700">${t.hora} hrs</td>
+                    <td class="p-2.5 font-mono font-bold">${t.ta}</td>
+                    <td class="p-2.5 font-mono">${t.fc} lpm / ${t.fr} rpm</td>
+                    <td class="p-2.5 font-mono font-bold text-rose-600">${t.temp} °C</td>
+                    <td class="p-2.5 font-mono">${t.spo2}%</td>
+                    <td class="p-2.5 font-mono">${t.glu || '--'} / EVA ${t.eva || 0}</td>
+                    <td class="p-2.5 font-mono">+${t.ingresos || 0} / Uresis ${t.uresis || t.egresos || 0} / Otros ${t.otrosEgr || 0} mL</td>
+                    <td class="p-2.5 text-[11px] text-slate-500">${t.responsable || 'Enfermería'}</td>
+                </tr>
+            `).join('');
+    }
+
+    // =========================================================================
+    // ÁREA 2: CARDEX AVANZADO + CALCULADORA AUTOMÁTICA DE HORARIOS
+    // =========================================================================
+    function calcularHorariosAutomaticos() {
+        const inicio = document.getElementById('m-hora-inicio').value;
+        const intervalo = parseInt(document.getElementById('m-intervalo-horas').value, 10);
+        if (!inicio) return;
+        if (intervalo === 0) {
+            document.getElementById('m-horarios').value = inicio;
+            return;
+        }
+        const [hh, mm] = inicio.split(':').map(Number);
+        const tomas = Math.floor(24 / intervalo);
+        const lista = [];
+        for (let i = 0; i < tomas; i++) {
+            const hCalc = (hh + i * intervalo) % 24;
+            lista.push(`${String(hCalc).padStart(2, '0')}:${String(mm).padStart(2, '0')}`);
+        }
+        document.getElementById('m-horarios').value = lista.join(', ');
+    }
+
+    function verificarAlergiaCardex() {
+        const nom = document.getElementById('m-nombre').value.toLowerCase().trim();
+        const alergias = (pacienteActual.alergias || '').toLowerCase();
+        const alerta = document.getElementById('alerta-alergia-cardex');
+        alerta.classList.toggle('hidden', !(nom.length >= 3 && alergias && alergias !== 'ninguna' && alergias.includes(nom)));
+    }
+
+    function guardarMedicamentoCardex(e) {
+        e.preventDefault();
+        const horarios = document.getElementById('m-horarios').value.split(',').map(h => h.trim()).filter(Boolean);
+        pacienteActual.medicamentos.unshift({
+            id: 'MED-' + Date.now(),
+            nombre: document.getElementById('m-nombre').value.trim(),
+            dosis: document.getElementById('m-dosis').value.trim(),
+            via: document.getElementById('m-via').value,
+            presentacion: document.getElementById('m-presentacion').value,
+            fechaInicio: document.getElementById('m-fecha-inicio').value,
+            diasTotales: parseInt(document.getElementById('m-dias').value, 10) || 7,
+            diaCero: document.getElementById('m-dia-cero').checked,
+            dobleVerif: document.getElementById('m-doble-verif').checked,
+            dilucion: document.getElementById('m-dilucion').value.trim(),
+            horarios,
+            stock: parseInt(document.getElementById('m-stock').value, 10) || 0,
+            administraciones: [],
+            rams: []
+        });
+        guardarStorage();
+        e.target.reset();
+        document.getElementById('m-fecha-inicio').value = new Date().toISOString().split('T')[0];
+        document.getElementById('m-hora-inicio').value = '08:00';
+        calcularHorariosAutomaticos();
+        renderCardexActivo();
+    }
+
+    function confirmarTomaCardex(medId, hora, estado) {
+        const med = pacienteActual.medicamentos.find(m => String(m.id) === String(medId));
+        if (!med) return;
+        let motivoOmision = '';
+        if (estado === 'Omitido') {
+            motivoOmision = prompt('Motivo de omisión (ej. Rechazo del paciente, Sin stock, Contraindicación):', 'Sin stock en domicilio');
+            if (!motivoOmision) return;
+        } else if (med.dobleVerif || med.requiereDobleVerif) {
+            if (!confirm(`🛡️ DOBLE VERIFICACIÓN DE ALTO RIESGO\n\nFármaco: ${med.nombre} (${med.dosis})\n¿Confirmas verificación cruzada de dosis y paciente?`)) return;
+        }
+        const sesion = obtenerSesionActual() || {};
+        med.administraciones = med.administraciones || [];
+        med.administraciones.push({
+            fecha: new Date().toLocaleDateString('es-MX'),
+            hora,
+            estado,
+            motivoOmision,
+            profesional: sesion.nombre || 'Enfermería'
+        });
+        const stockActualNum = Number(med.stock ?? med.stockActual ?? 0);
+        if (estado === 'Aplicado' && stockActualNum > 0) {
+            med.stock = stockActualNum - 1;
+        }
+        guardarStorage();
+        renderCardexActivo();
+    }
+function registrarRAMMedicamento(medId) {
+    const meds = pacienteActual?.medicamentos || [];
+    const med = meds.find(m => String(m.id) === String(medId));
+    if (!med) return;
+
+    const descripcion = prompt(`Describe la reacción adversa (RAM) observada en ${med.nombre}:`);
+    if (!descripcion || !descripcion.trim()) return;
+
+    const sevRaw = (prompt('Severidad (Leve / Moderada / Grave):', 'Moderada') || 'Moderada').trim().toLowerCase();
+    let severidad = 'Moderada';
+    let oms = 'amarillo';
+    if (sevRaw.startsWith('g')) {
+        severidad = 'Grave';
+        oms = 'rojo';
+    } else if (sevRaw.startsWith('l')) {
+        severidad = 'Leve';
+        oms = 'verde';
+    }
+
+    const conducta = (prompt('Conducta inmediata tomada (suspensión, notificación médica, vigilancia):', 'Notificación médica y vigilancia estrecha') || '').trim();
+
+    med.rams = med.rams || [];
+    med.rams.push({ fecha: new Date().toLocaleString('es-MX'), detalle: descripcion.trim(), severidad, oms, conducta });
+
+    if (typeof registrarEventoRAM === 'function') {
+        registrarEventoRAM(pacienteActual, window.appState, {
+            tipo: 'RAM',
+            medicamento: med.nombre,
+            oms,
+            severidad,
+            descripcion: descripcion.trim(),
+            conducta
+        });
+    } else if (typeof guardarStorage === 'function') {
+        guardarStorage();
+    }
+
+    if (typeof renderCardexActivo === 'function') renderCardexActivo();
+    if (typeof evaluarClasificacionYSemaforo === 'function') evaluarClasificacionYSemaforo();
+    alert(`RAM registrada (${severidad} • OMS ${oms.toUpperCase()}) y enviada a Informe de Hechos.`);
+}
+    function renderCardexActivo() {
+        const tbody = document.getElementById('tbody-cardex-activo');
+        const meds = pacienteActual.medicamentos || [];
+        if (meds.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400">No hay medicamentos activos en el Cardex.</td></tr>';
+            return;
+        }
+        const hoyStr = new Date().toLocaleDateString('es-MX');
+        tbody.innerHTML = meds.map(m => {
+            const diffDias = m.fechaInicio ? Math.floor((new Date() - new Date(m.fechaInicio + 'T00:00:00')) / 86400000) : 0;
+            const diaActual = Math.max(0, m.diaCero ? diffDias : diffDias + 1);
+            const totalDias = m.diasTotales || 7;
+            const stockVal = Number(m.stock ?? m.stockActual ?? 0);
+
+            const botones = (m.horarios || []).map(h => {
+                const reg = (m.administraciones || []).find(a => a.fecha === hoyStr && a.hora === h);
+                if (reg) {
+                    const cls = reg.estado === 'Aplicado' ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-rose-100 text-rose-800 border-rose-300';
+                    return `<span class="inline-block px-2 py-1 rounded-lg border font-mono font-bold text-[10px] ${cls}">${h} ${reg.estado}</span>`;
+                }
+                return `
+                    <span class="inline-flex items-center gap-1 bg-slate-100 border rounded-lg p-1 font-mono text-[10px]">
+                        <strong>${h}</strong>
+                        <button type="button" onclick="confirmarTomaCardex('${m.id}', '${h}', 'Aplicado')" class="px-1.5 py-0.5 rounded bg-brand-600 text-white font-bold">✓</button>
+                        <button type="button" onclick="confirmarTomaCardex('${m.id}', '${h}', 'Omitido')" class="px-1.5 py-0.5 rounded bg-rose-600 text-white font-bold">✕</button>
+                    </span>
+                `;
+            }).join(' ');
+
+            return `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-3">
+                        <strong class="text-slate-900">${m.nombre}</strong> (${m.dosis})
+                        ${(m.dobleVerif || m.requiereDobleVerif) ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">🛡️ Doble Verif.</span>' : ''}
+                        <p class="text-[11px] text-slate-500">${m.dilucion || m.presentacion || ''}</p>
+                    </td>
+                    <td class="p-3">
+                        <span class="px-2 py-0.5 rounded bg-slate-100 font-bold">${m.via}</span>
+                        <p class="text-[11px] text-brand-700 font-bold mt-1">Día ${diaActual} de ${totalDias}</p>
+                    </td>
+                    <td class="p-3 space-x-1 space-y-1">${botones}</td>
+                    <td class="p-3 text-center font-mono font-bold ${stockVal <= 2 ? 'text-rose-600' : ''}">${stockVal} pzas</td>
+                    <td class="p-3 text-center">
+                        <button type="button" onclick="registrarRAMMedicamento('${m.id}')" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold text-[10px]">
+                            + RAM (${(m.rams || []).length})
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    // =========================================================================
+    // ÁREA 3: VISOR ANATÓMICO 3D CON ACERCAMIENTO (CLOSE-UP) Y NOM-022
+    // =========================================================================
+    function setZoomAnatomia(region) {
+        const svg = document.getElementById('svg-anatomia-3d');
+        const lbl = document.getElementById('lbl-zoom-estado');
+        const vistas = {
+            general: { box: '0 0 300 360', txt: 'Vista general • Toca cualquier punto vascular para hacer acercamiento.' },
+            brazo_der: { box: '10 80 120 140', txt: 'Close-Up: Red Venosa Miembro Superior Derecho (Cefálica / Basílica / Dorso)' },
+            brazo_izq: { box: '170 80 120 140', txt: 'Close-Up: Red Venosa Miembro Superior Izquierdo (Cefálica / Basílica / Dorso)' },
+            torax: { box: '85 35 130 110', txt: 'Close-Up: Accesos Vasculares Centrales (Yugular / Subclavia / Reservorio)' }
+        };
+        const cfg = vistas[region] || vistas.general;
+        svg.setAttribute('viewBox', cfg.box);
+        lbl.innerText = cfg.txt;
+    }
+
+    function elegirPunto3D(nombreSitio, regionZoom) {
+        document.getElementById('d-ubicacion').value = nombreSitio;
+        setZoomAnatomia(regionZoom);
+    }
+
+    function enfocarRegionPorDispositivo() {
+        const tipo = document.getElementById('d-tipo').value;
+        if (tipo.includes('Central')) setZoomAnatomia('torax');
+        else if (tipo.includes('Periférico')) setZoomAnatomia('brazo_der');
+        else setZoomAnatomia('general');
+    }
+
+    function guardarDispositivoNOM022(e) {
+        e.preventDefault();
+        const sesion = obtenerSesionActual() || {};
+        const fh = document.getElementById('d-fecha-hora').value;
+        pacienteActual.dispositivos.unshift({
+            id: 'DISP-' + Date.now(),
+            tipo: document.getElementById('d-tipo').value,
+            calibre: document.getElementById('d-calibre').value.trim(),
+            duracion: document.getElementById('d-duracion').value,
+            ubicacion: document.getElementById('d-ubicacion').value.trim(),
+            intentos: document.getElementById('d-intentos').value,
+            fechaInstalacion: fh ? fh.split('T')[0] : new Date().toISOString().split('T')[0],
+            fechaHoraInstalacion: fh,
+            terapia: document.getElementById('d-terapia').value.trim(),
+            antiseptico: document.getElementById('d-antiseptico').value,
+            aposito: document.getElementById('d-aposito').value,
+            conector: document.getElementById('d-conector').value,
+            membrete: document.getElementById('d-membrete').value,
+            estadoInicial: document.getElementById('d-estado').value.trim(),
+            instalador: `${sesion.nombre || 'Enfermería'} (Céd. ${sesion.cedula || '---'})`,
+            activo: true
+        });
+        guardarStorage();
+        e.target.reset();
+        setZoomAnatomia('general');
+        renderDispositivosActivos();
+    }
+
+    function retirarDispositivoNOM022(id) {
+        const motivo = prompt('Motivo de retiro (Término de tratamiento, Cumplimiento 72h NOM-022, Flebitis G1-G4, Infiltración, Obstrucción):', 'Cumplimiento 72h NOM-022');
+        if (!motivo) return;
+        const d = pacienteActual.dispositivos.find(x => String(x.id) === String(id));
+        if (!d) return;
+        d.activo = false;
+        d.motivoRetiro = motivo;
+        d.fechaRetiro = new Date().toLocaleDateString('es-MX');
+        guardarStorage();
+        renderDispositivosActivos();
+    }
+
+    function renderDispositivosActivos() {
+        const cont = document.getElementById('lista-dispositivos-activos');
+        const lista = pacienteActual.dispositivos || [];
+        if (lista.length === 0) {
+            cont.innerHTML = '<div class="col-span-full glass-card p-6 rounded-2xl text-center text-slate-400">No hay dispositivos invasivos registrados.</div>';
+            return;
+        }
+        cont.innerHTML = lista.map(d => {
+            const dias = d.fechaInstalacion ? Math.max(0, Math.floor((new Date() - new Date(d.fechaInstalacion + 'T00:00:00')) / 86400000)) : 0;
+            const alerta72h = d.activo && d.tipo.includes('CVP') && dias >= 3;
+            return `
+                <div class="glass-card p-4 rounded-2xl space-y-1.5 ${alerta72h ? 'border-amber-400 bg-amber-50/70' : ''}">
+                    <div class="flex justify-between items-start">
+                        <h4 class="font-extrabold text-slate-900">${d.tipo} • ${d.calibre}</h4>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${d.activo ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${d.activo ? `Activo (${dias}d)` : 'Retirado'}</span>
+                    </div>
+                    <p class="text-slate-700"><strong>Sitio:</strong> ${d.ubicacion} ${d.intentos ? `(${d.intentos})` : ''}</p>
+                    <p class="text-[11px] text-slate-500">Asepsia: ${d.antiseptico} • ${d.aposito} • ${d.membrete || ''}</p>
+                    ${d.terapia ? `<p class="text-[11px] text-slate-600">Terapia: ${d.terapia}</p>` : ''}
+                    ${alerta72h ? '<p class="text-[11px] font-bold text-amber-800"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Cumple 72h NOM-022: Valorar recambio</p>' : ''}
+                    ${d.activo
+                        ? `<div class="pt-1 flex justify-end"><button type="button" onclick="retirarDispositivoNOM022('${d.id}')" class="px-3 py-1 rounded-xl bg-rose-100 text-rose-700 font-bold">Registrar Retiro</button></div>`
+                        : `<p class="text-[11px] text-slate-500">Retiro (${d.fechaRetiro}): ${d.motivoRetiro}</p>`
+                    }
+                </div>
+            `;
+        }).join('');
+    }
+
+    // =========================================================================
+    // ÁREA 4: HERIDAS COMPLETA (PUSH + RECAMBIOS) Y RADAR SIVED
+    // =========================================================================
+    function recalcularPUSH() {
+        const tej = parseInt(document.getElementById('h-tejido').value, 10) || 0;
+        const exu = parseInt(document.getElementById('h-exudado').value, 10) || 0;
+        const dim = document.getElementById('h-dim').value;
+        let areaPts = 2;
+        const nums = dim.match(/[-+]?[0-9]*\.?[0-9]+/g);
+        if (nums && nums.length >= 2) {
+            const a = parseFloat(nums[0]) * parseFloat(nums[1]);
+            areaPts = a === 0 ? 0 : a < 0.3 ? 1 : a < 1 ? 2 : a < 2 ? 3 : a < 4 ? 4 : a < 8 ? 5 : 6;
+        }
+        const tot = tej + exu + areaPts;
+        let aposito = 'Apósito Hidrocoloide 10x10 cm';
+        let interv = 'Lavado con solución fisiológica / antiséptica y cubierta primaria estéril.';
+        if (tot === 0) {
+            aposito = 'Crema emoliente / Ácidos grasos hiperoxigenados (AGHO)';
+            interv = 'Piel íntegra: lubricación preventiva sin cubierta invasiva.';
+        } else if (tej === 5) {
+            aposito = 'Hidrogel de Alginato + Apósito Secundario Absorbente';
+            interv = 'Desbridamiento autolítico en ambiente húmedo y protección peri-lesional.';
+        } else if (exu === 3) {
+            aposito = 'Alginato de Calcio con Plata + Espuma Hidrocelular';
+            interv = 'Limpieza con Clorhexidina 2% y control de exudado abundante.';
+        }
+
+        pushResultado = { puntaje: tot, aposito, intervencion: interv };
+        document.getElementById('h-push-lbl').innerText = `Puntaje PUSH: ${tot} pts`;
+        document.getElementById('h-sug-lbl').innerText = `Sugerencia: ${aposito} — ${interv}`;
+    }
+function aplicarModoPielIntegra() {
+    const tipo = document.getElementById('h-tipo')?.value || '';
+    const esIntegra = tipo === 'Sin heridas / Piel íntegra';
+
+    const ubic = document.getElementById('h-ubicacion');
+    const apos = document.getElementById('h-aposito-aplicado');
+    const interv = document.getElementById('h-intervencion');
+    const tej = document.getElementById('h-tejido');
+    const exu = document.getElementById('h-exudado');
+
+    if (ubic) {
+        ubic.required = !esIntegra;
+        if (esIntegra && !ubic.value) ubic.value = 'Piel íntegra general / Zonas de apoyo';
+    }
+    if (tej && esIntegra) tej.value = '0';
+    if (exu && esIntegra) exu.value = '0';
+
+    if (typeof recalcularPUSH === 'function') recalcularPUSH();
+
+    if (esIntegra) {
+        if (apos) {
+            apos.required = false;
+            if (!apos.value) apos.value = 'AGHO / Emoliente preventivo (sin cubierta invasiva)';
+        }
+        if (interv) {
+            interv.required = false;
+            if (!interv.value) interv.value = 'Inspección por turno, cambios posturales c/2h, talones libres y control de humedad.';
+        }
+    } else {
+        if (apos) apos.required = true;
+        if (interv) interv.required = true;
+    }
+}
+
+    function aplicarSugerenciaHerida() {
+        document.getElementById('h-aposito-aplicado').value = pushResultado.aposito;
+        document.getElementById('h-intervencion').value = pushResultado.intervencion;
+    }
+
+    function calcularProximoRecambioHerida() {
+        const hora = document.getElementById('h-hora-curacion').value;
+        const freqHoras = parseInt(document.getElementById('h-frecuencia').value, 10) || 24;
+        if (!hora) return;
+        const [hh, mm] = hora.split(':').map(Number);
+        const base = new Date();
+        base.setHours(hh, mm || 0, 0, 0);
+        const prox = new Date(base.getTime() + freqHoras * 3600000);
+        document.getElementById('h-proximo-recambio-lbl').innerText = `Próximo: ${prox.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
+    }
+
+    function guardarHeridaCompleta(e) {
+        e.preventDefault();
+        const sesion = obtenerSesionActual() || {};
+        pacienteActual.heridas.unshift({
+            id: 'HER-' + Date.now(),
+            fecha: new Date().toLocaleDateString('es-MX'),
+            tipo: document.getElementById('h-tipo').value,
+            ubicacion: document.getElementById('h-ubicacion').value.trim(),
+            dimensiones: document.getElementById('h-dim').value.trim() || 'N/E',
+            perilesional: document.getElementById('h-perilesional').value.trim(),
+            antiguedad: document.getElementById('h-antiguedad').value.trim(),
+            cultivo: document.getElementById('h-cultivo').value.trim(),
+            dolor: document.getElementById('h-dolor').value,
+            dolorTipo: document.getElementById('h-dolor-tipo').value,
+            frecuencia: `Cada ${document.getElementById('h-frecuencia').value}h`,
+            push: pushResultado.puntaje,
+            aposito: document.getElementById('h-aposito-aplicado').value.trim(),
+            intervencion: document.getElementById('h-intervencion').value.trim(),
+            evaluador: `${sesion.nombre || 'Enfermería'} (${sesion.cedula || '---'})`
+        });
+        guardarStorage();
+        e.target.reset();
+        recalcularPUSH();
+        renderHeridasYSIVED();
+    }
+
+    function guardarSIVED(e) {
+        e.preventDefault();
+        const sesion = obtenerSesionActual() || {};
+        pacienteActual.sivedLogs.unshift({
+            id: 'SIVED-' + Date.now(),
+            fecha: new Date().toLocaleString('es-MX'),
+            termica: document.getElementById('sived-termica').value,
+            qx: document.getElementById('sived-qx').value,
+            bundlesOk: [
+                document.getElementById('b-manos').checked,
+                document.getElementById('b-clorhex').checked,
+                document.getElementById('b-aposito').checked,
+                document.getElementById('b-circuito').checked
+            ].filter(Boolean).length,
+            responsable: sesion.nombre || 'Enfermería'
+        });
+        guardarStorage();
+        renderHeridasYSIVED();
+    }
+
+    function renderHeridasYSIVED() {
+        const contH = document.getElementById('lista-heridas-registradas');
+        const hers = pacienteActual.heridas || [];
+        contH.innerHTML = hers.length === 0
+            ? '<p class="text-slate-400 italic">Sin valoraciones de heridas registradas.</p>'
+            : hers.map(h => `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                    <div class="flex justify-between font-bold">
+                        <span>${h.tipo} • ${h.ubicacion}</span>
+                        <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-mono">PUSH: ${h.push ?? '--'} pts</span>
+                    </div>
+                    <p class="text-[11px] text-slate-600">Dim: ${h.dimensiones || '--'} | Peri: ${h.perilesional || '--'} | Dolor: ${h.dolor || 0}/10 (${h.dolorTipo || ''})</p>
+                    <p class="text-[11px] text-slate-700"><strong>Apósito:</strong> ${h.aposito || h.sugerencia || '--'} (${h.frecuencia || 'c/24h'})</p>
+                </div>
+            `).join('');
+
+        const contS = document.getElementById('historial-sived-pac');
+        const logs = pacienteActual.sivedLogs || [];
+        contS.innerHTML = logs.length === 0
+            ? '<p class="text-slate-400 italic">Sin registros de vigilancia SIVED aún.</p>'
+            : logs.map(s => `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">
+                    <div>
+                        <p class="font-bold text-slate-800">${s.termica} • ${s.qx}</p>
+                        <p class="text-[10px] text-slate-500">${s.fecha} • ${s.responsable}</p>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">Bundle ${s.bundlesOk}/4</span>
+                </div>
+            `).join('');
+    }
+
+    // =========================================================================
+    // ÁREA 5: ESCALAS CLÍNICAS Y NOTAS SOAPIE (COMPATIBLE CON DATOS PREVIOS)
+    // =========================================================================
+    function generarAutoSOAPIE() {
+        const ult = (pacienteActual.signos24h || []).slice().pop();
+        const sigTxt = ult ? `T/A ${ult.ta}, FC ${ult.fc} lpm, FR ${ult.fr} rpm, Temp ${ult.temp}°C, SpO2 ${ult.spo2}%` : 'Constantes vitales estables';
+        const gl = document.getElementById('esc-glasgow').value;
+        const dw = document.getElementById('esc-downton').value;
+        const nr = document.getElementById('esc-norton').value;
+        const evaAlicia = document.getElementById('alicia-i').value || '0';
+
+        document.getElementById('v-s').value = `Paciente refiere tolerancia adecuada a cuidados domiciliarios. Dolor referido EVA ${evaAlicia}/10.`;
+        document.getElementById('v-o').value = `Consciente, Glasgow ${gl}. ${sigTxt}. Riesgo caídas Downton: ${dw}; UPP Norton: ${nr}.`;
+        document.getElementById('v-a').value = `Diagnóstico base: ${pacienteActual.dx}. Vigilancia de continuidad terapéutica e integridad tisular.`;
+        document.getElementById('v-p').value = `Mantener estabilidad hemodinámica, prevención de eventos adversos y cumplimiento de esquema farmacológico.`;
+        document.getElementById('v-i').value = `Monitorización de signos vitales, ministración de fármacos bajo 10 correctos y vigilancia de dispositivos invasivos.`;
+        document.getElementById('v-e').value = `Paciente estable al término de la intervención sin complicaciones agudas.`;
+    }
+
+    function guardarNotaSOAPIECompleta(e) {
+        e.preventDefault();
+        const sesion = obtenerSesionActual() || {};
+        pacienteActual.bitacora.unshift({
+            id: 'SOAPIE-' + Date.now(),
+            fecha: new Date().toLocaleString('es-MX'),
+            autorUid: sesion.uid,
+            autorNombre: sesion.nombre || 'Profesional Enfermería',
+            autorCedula: sesion.cedula || '---',
+            escalas: {
+                glasgow: document.getElementById('esc-glasgow').value,
+                godet: document.getElementById('esc-godet').value,
+                downton: document.getElementById('esc-downton').value,
+                norton: document.getElementById('esc-norton').value,
+                bristol: document.getElementById('esc-bristol').value,
+                maddox: document.getElementById('esc-maddox').value
+            },
+            s: document.getElementById('v-s').value.trim(),
+            o: document.getElementById('v-o').value.trim(),
+            a: document.getElementById('v-a').value.trim(),
+            p: document.getElementById('v-p').value.trim(),
+            i: document.getElementById('v-i').value.trim(),
+            e: document.getElementById('v-e').value.trim(),
+            firmaDigital: null
+        });
+        guardarStorage();
+        e.target.reset();
+        renderBitacoraSOAPIE();
+    }
+
+    async function sellarNotaSOAPIE(notaId) {
+        const nota = pacienteActual.bitacora.find(n => String(n.id) === String(notaId));
+        if (!nota) return;
+        const sesion = obtenerSesionActual() || {};
+        const autorCed = nota.autorCedula || sesion.cedula;
+        if (!esGestorMaestro() && autorCed !== sesion.cedula) {
+            alert('⛔ Solo el autor de la nota o Dirección General puede sellar este registro.');
+            return;
+        }
+        const pin = prompt(`🔐 SELLADO DIGITAL NOM-024\n\nNota: ${nota.id}\nIngresa tu PIN personal de firma (4 a 6 dígitos):`);
+        if (!pin) return;
+
+        try {
+            const sTxt = nota.s || nota.soapie?.s || nota.evol || '';
+            const oTxt = nota.o || nota.soapie?.o || '';
+            const aTxt = nota.a || nota.soapie?.a || '';
+            const pTxt = nota.p || nota.soapie?.p || '';
+            const iTxt = nota.i || nota.soapie?.i || nota.tratamiento || '';
+            const eTxt = nota.e || nota.soapie?.e || '';
+            const contenido = `S:${sTxt} | O:${oTxt} | A:${aTxt} | P:${pTxt} | I:${iTxt} | E:${eTxt}`;
+
+            const sello = await firmarDocumentoDigital({
+                idDocumento: String(nota.id),
+                tipoDocumento: 'NOTA_EVOLUCION_SOAPIE',
+                pacienteId: pacienteActual.id,
+                pacienteNombre: pacienteActual.nombre,
+                contenido,
+                pinFirmante: pin
+            });
+            nota.firmaDigital = sello;
+            guardarStorage();
+            renderBitacoraSOAPIE();
+            alert(`✅ Nota sellada con éxito.\nHuella SHA-256:\n${sello.huellaSHA256}`);
+        } catch (err) {
+            alert('⛔ ' + err.message);
+        }
+    }
+
+    function renderBitacoraSOAPIE() {
+        const cont = document.getElementById('lista-bitacora-soapie');
+        const notas = pacienteActual.bitacora || [];
+        if (notas.length === 0) {
+            cont.innerHTML = '<div class="glass-card p-6 rounded-2xl text-center text-slate-400">Sin notas SOAPIE asentadas en bitácora.</div>';
+            return;
+        }
+        const sesion = obtenerSesionActual() || {};
+        cont.innerHTML = notas.map(n => {
+            // Compatibilidad total con registros anteriores y nuevos
+            const autorNom = n.autorNombre || n.responsable || appState.profesional?.nombre || 'Profesional Clínico';
+            const autorCed = n.autorCedula || appState.profesional?.cedula || '---';
+            const sVal = n.s || n.soapie?.s || n.evol || 'Registro clínico previo';
+            const oVal = n.o || n.soapie?.o || (n.signos ? `T/A ${n.signos.ta || '--'}, FC ${n.signos.fc || '--'}, Temp ${n.signos.temp || '--'}°C` : 'Sin constantes adicionales');
+            const aVal = n.a || n.soapie?.a || pacienteActual.dx || '--';
+            const pVal = n.p || n.soapie?.p || 'Continuidad asistencial';
+            const iVal = n.i || n.soapie?.i || n.tratamiento || '--';
+            const eVal = n.e || n.soapie?.e || 'Evolución registrada en bitácora';
+
+            const sellada = Boolean(n.firmaDigital);
+            const puedeSellar = !sellada && (esGestorMaestro() || autorCed === sesion.cedula);
+            return `
+                <div class="glass-card p-5 rounded-2xl shadow-xs space-y-2.5">
+                    <div class="flex flex-wrap justify-between items-center border-b border-slate-200 pb-2 gap-2">
+                        <div>
+                            <span class="font-mono font-bold text-brand-700">${n.id} • ${n.fecha}</span>
+                            <p class="font-bold text-slate-900">${autorNom} (Céd. ${autorCed})</p>
+                        </div>
+                        ${sellada
+                            ? '<span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]"><i class="fa-solid fa-lock mr-1"></i> Sellada NOM-024</span>'
+                            : (puedeSellar ? `<button type="button" onclick="sellarNotaSOAPIE('${n.id}')" class="px-3 py-1.5 rounded-xl bg-clinical-petrol text-white font-bold">Sellar con PIN</button>` : '<span class="text-slate-400 italic">Borrador de colega</span>')
+                        }
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-slate-700">
+                        <p><strong>S:</strong> ${sVal}</p>
+                        <p><strong>O:</strong> ${oVal}</p>
+                        <p><strong>A:</strong> ${aVal}</p>
+                        <p><strong>P:</strong> ${pVal}</p>
+                        <p><strong>I:</strong> ${iVal}</p>
+                        <p><strong>E:</strong> ${eVal}</p>
+                    </div>
+                    ${sellada ? `<p class="text-[10px] font-mono text-slate-400 break-all pt-1 border-t">SHA-256: ${n.firmaDigital.huellaSHA256}</p>` : ''}
+                </div>
+            `;
+        }).join('');
+    }
+const VENTANAS_TURNO_MUVIEL = {
+    matutino:   { inicioMin: 7 * 60,  finMin: 13 * 60, label: 'Matutino' },
+    vespertino: { inicioMin: 13 * 60, finMin: 19 * 60, label: 'Vespertino' },
+    nocturno_a: { inicioMin: 19 * 60, finMin: 25 * 60, label: 'Nocturno A' },
+    nocturno_b: { inicioMin: 1 * 60,  finMin: 7 * 60,  label: 'Nocturno B' }
+};
+
+function detectarTurnoActualPorHora() {
+    const d = new Date();
+    const min = d.getHours() * 60 + d.getMinutes();
+    if (min >= 420 && min < 780) return 'matutino';
+    if (min >= 780 && min < 1140) return 'vespertino';
+    if (min >= 1140 || min < 60) return 'nocturno_a';
+    return 'nocturno_b';
+}
+
+function turnoBloqueadoPor15Min(turno) {
+    if (typeof esGestorMaestro === 'function' && esGestorMaestro()) return false;
+    const fechaSel = document.getElementById('h24-fecha')?.value;
+    const hoyISO = new Date().toISOString().slice(0, 10);
+    if (!fechaSel || fechaSel < hoyISO) return true;
+    const cfg = VENTANAS_TURNO_MUVIEL[turno];
+    if (!cfg) return false;
+    const d = new Date();
+    const ahoraMin = d.getHours() * 60 + d.getMinutes();
+    const finConGracia = cfg.finMin + 15;
+    if (turno === 'nocturno_a') {
+        const minAjustado = ahoraMin < 360 ? ahoraMin + 1440 : ahoraMin;
+        return minAjustado > finConGracia;
+    }
+    return ahoraMin > finConGracia;
+}
+
+function seleccionarTurnoSOAPIE(turno) {
+    const sel = document.getElementById('soapie-turno-sel');
+    if (!sel) return;
+    sel.value = turno;
+    cargarTurnoSOAPIE();
+}
+function aplicarCandadoFormularioSOAPIE(bloqueado, esAuditoriaAdmin) {
+    const form = document.querySelector('#area-enf-soapie form');
+    if (!form) return;
+    const campos = form.querySelectorAll('textarea, input[type="text"], input[type="number"], select');
+    campos.forEach(el => {
+        if (el.id === 'soapie-turno-sel') return;
+        const deshabilitar = Boolean(bloqueado && !esAuditoriaAdmin);
+        el.disabled = deshabilitar;
+        el.classList.toggle('bg-slate-100', deshabilitar);
+        el.classList.toggle('cursor-not-allowed', deshabilitar);
+    });
+    const btn = form.querySelector('button[type="submit"]');
+    if (btn) {
+        const deshabilitarBtn = Boolean(bloqueado && !esAuditoriaAdmin);
+        btn.disabled = deshabilitarBtn;
+        btn.classList.toggle('opacity-50', deshabilitarBtn);
+        btn.innerText = bloqueado
+            ? (esAuditoriaAdmin ? 'Guardar en Modo Auditoría (Dirección)' : 'Turno Cerrado (+15 min)')
+            : 'Guardar Nota del Turno';
+    }
+}
+
+function cargarTurnoSOAPIE() {
+    const turno = document.getElementById('soapie-turno-sel')?.value || detectarTurnoActualPorHora();
+    const fechaSel = document.getElementById('h24-fecha')?.value || new Date().toISOString().slice(0, 10);
+    const bloqueado = typeof turnoBloqueadoPor15MinBase === 'function'
+        ? turnoBloqueadoPor15MinBase(turno)
+        : turnoBloqueadoPor15Min(turno);
+    const esAdmin = typeof esGestorMaestro === 'function' && esGestorMaestro();
+
+    const lbl = document.getElementById('soapie-estado-ventana');
+    if (lbl) {
+        if (!bloqueado) {
+            lbl.innerText = '✓ Ventana de edición activa';
+            lbl.className = 'text-[11px] font-mono text-emerald-800 font-bold';
+        } else if (esAdmin) {
+            lbl.innerText = '🔓 Cerrado (+15 min) • Edición por Dirección/Auditoría';
+            lbl.className = 'text-[11px] font-mono text-amber-800 font-bold';
+        } else {
+            lbl.innerText = '🔒 Cerrado (+15 min tras fin de turno)';
+            lbl.className = 'text-[11px] font-mono text-rose-700 font-bold';
+        }
+    }
+
+    aplicarCandadoFormularioSOAPIE(bloqueado, esAdmin);
+
+    const saved = pacienteActual?.notasTurno?.[fechaSel]?.[turno];
+    ['s', 'o', 'a', 'p', 'i', 'e'].forEach(k => {
+        const el = document.getElementById(`v-${k}`);
+        if (el) el.value = saved?.[k] || '';
+    });
+    renderResumenCuatroTurnos();
+}
+
+function renderResumenCuatroTurnos() {
+    const fechaSel = document.getElementById('h24-fecha')?.value || new Date().toISOString().slice(0, 10);
+    const mapa = pacienteActual?.notasTurno?.[fechaSel] || {};
+    ['matutino', 'vespertino', 'nocturno_a', 'nocturno_b'].forEach(t => {
+        const el = document.getElementById(`res-soapie-${t}`);
+        if (!el) return;
+        const n = mapa[t];
+        el.innerText = n ? `${n.s || ''} • ${n.a || ''}` : 'Sin nota registrada.';
+    });
+}
+function evaluarClasificacionYSemaforo() {
+    const fechaSel = document.getElementById('h24-fecha')?.value;
+    const tomasJornada = (pacienteActual?.signos24h || []).filter(r => !fechaSel || r.fecha === fechaSel);
+    const tomas = tomasJornada.length ? tomasJornada : (pacienteActual?.signos24h || []);
+    const ult = tomas[tomas.length - 1];
+    const caidas = document.getElementById('esc-downton')?.value || 'Bajo (0-1)';
+    const dispActivos = (pacienteActual?.dispositivos || []).filter(d => d.activo).length;
+    const heridasActivas = (pacienteActual?.heridas || []).filter(
+        h => !String(h.tipo || '').toLowerCase().includes('sin heridas')
+    ).length;
+
+    let complejidad = 'Baja';
+    if (dispActivos >= 2 || heridasActivas >= 2) complejidad = 'Alta';
+    else if (dispActivos === 1 || heridasActivas === 1) complejidad = 'Media';
+
+    const desv = [];
+    if (ult && tomasJornada.length > 0) {
+        if (Number(ult.temp) >= 38) desv.push(`Temperatura ${ult.temp}°C`);
+        if (Number(ult.spo2) < 92) desv.push(`SpO2 ${ult.spo2}%`);
+        if (Number(ult.fc) > 110 || Number(ult.fc) < 55) desv.push(`FC ${ult.fc}`);
+    }
+    if (caidas.includes('Alto')) desv.push('Riesgo alto de caídas');
+
+    const omsInfo = typeof calcularSemaforoOMS === 'function'
+        ? calcularSemaforoOMS(pacienteActual, {
+            tomasHoy: tomasJornada.length,
+            alertaSignos: desv.length > 0
+        })
+        : null;
+
+    let nivel = 'Estable';
+    let clsBadge = 'bg-emerald-100 text-emerald-900';
+    let semaforo = 'Semáforo: Verde';
+
+    if (omsInfo?.nivel === 'slate') {
+        nivel = omsInfo.estadoGeneral;
+        clsBadge = 'bg-slate-200 text-slate-800';
+        semaforo = omsInfo.etiqueta;
+    } else if (omsInfo?.nivel === 'rojo' || (ult && tomasJornada.length > 0 && (desv.length >= 2 || Number(ult.spo2) < 90))) {
+        nivel = 'Crítico / Vigilancia estrecha';
+        clsBadge = 'bg-rose-100 text-rose-900';
+        semaforo = 'Semáforo: Rojo';
+    } else if (omsInfo?.nivel === 'amarillo' || desv.length === 1) {
+        nivel = 'Precaución';
+        clsBadge = 'bg-amber-100 text-amber-900';
+        semaforo = 'Semáforo: Amarillo';
+    }
+
+    const eg = document.getElementById('lbl-estado-general');
+    if (eg) { eg.innerText = nivel; eg.className = `px-2.5 py-0.5 rounded-full font-bold ${clsBadge}`; }
+    const comp = document.getElementById('lbl-complejidad-hoja');
+    if (comp) comp.innerText = complejidad;
+    const cai = document.getElementById('lbl-riesgo-caidas');
+    if (cai) cai.innerText = caidas;
+    const sem = document.getElementById('badge-semaforo-hoja');
+    if (sem) sem.innerText = semaforo;
+
+    const desvBox = document.getElementById('alerta-desviaciones-soapie');
+    if (desvBox) {
+        desvBox.innerHTML = desv.length
+            ? `<span class="text-rose-800 font-bold">⚠ Desviaciones detectadas:</span> ${desv.join(' • ')}`
+            : '<span class="text-emerald-800 font-bold">✓ Sin desviaciones críticas en el corte actual.</span>';
+    }
+}
+
+function guardarLiquidoRapido(e) {
+    e.preventDefault();
+    const s = obtenerSesionActual() || {};
+    pacienteActual.liquidosRapidos = pacienteActual.liquidosRapidos || [];
+    pacienteActual.liquidosRapidos.push({
+        id: Date.now(),
+        fecha: document.getElementById('h24-fecha').value,
+        hora: document.getElementById('liq-hora').value,
+        tipo: document.getElementById('liq-tipo').value,
+        ml: parseFloat(document.getElementById('liq-ml').value) || 0,
+        desc: document.getElementById('liq-desc').value.trim(),
+        responsable: s.nombre || 'Enfermería'
+    });
+    guardarStorage();
+    document.getElementById('liq-ml').value = '';
+    document.getElementById('liq-desc').value = '';
+    if (typeof renderGraficoControl24h === 'function') renderGraficoControl24h();
+}
+
+
+// =========================================================================
+// CANDADO ESTRICTO POR TURNO EN CURSO (NO PERMITE EDITAR OTROS TURNOS)
+// =========================================================================
+window.muvielAuditoriaForzada = false;
+
+function obtenerEstadoVentanaTurnoEstricto(turno) {
+    const turnoActual = detectarTurnoActualPorHora();
+    const fechaSel = document.getElementById('h24-fecha')?.value || new Date().toISOString().slice(0, 10);
+    const hoyISO = new Date().toISOString().slice(0, 10);
+
+    if (fechaSel !== hoyISO) {
+        return { permitido: false, motivo: 'Solo se edita la jornada de hoy (cierre 00:00)', turnoActual };
+    }
+    if (turno !== turnoActual) {
+        return { permitido: false, motivo: `Turno bloqueado: en curso es ${VENTANAS_TURNO_MUVIEL[turnoActual]?.label || turnoActual}`, turnoActual };
+    }
+    if (typeof turnoBloqueadoPor15MinBase === 'function' && turnoBloqueadoPor15MinBase(turno)) {
+        return { permitido: false, motivo: 'Ventana cerrada (+15 min tras fin de turno)', turnoActual };
+    }
+    return { permitido: true, motivo: 'Ventana de edición activa', turnoActual };
+}
+
+function aplicarCandadoEstrictoTurno() {
+    const form = document.querySelector('#area-enf-soapie form');
+    if (!form) return;
+
+    const sel = document.getElementById('soapie-turno-sel');
+    const turnoSel = sel?.value || detectarTurnoActualPorHora();
+    const estado = obtenerEstadoVentanaTurnoEstricto(turnoSel);
+    const esAdmin = typeof esGestorMaestro === 'function' && esGestorMaestro();
+    const desbloquearPorAuditoria = Boolean(window.muvielAuditoriaForzada && esAdmin);
+    const puedeEditar = estado.permitido || desbloquearPorAuditoria;
+
+    const campos = form.querySelectorAll('textarea, input[type="text"], input[type="number"], select');
+    campos.forEach(el => {
+        if (el.id === 'soapie-turno-sel') return;
+        el.disabled = !puedeEditar;
+        el.classList.toggle('bg-slate-100', !puedeEditar);
+        el.classList.toggle('cursor-not-allowed', !puedeEditar);
+    });
+
+    const btn = form.querySelector('button[type="submit"]');
+    if (btn) {
+        btn.disabled = !puedeEditar;
+        btn.classList.toggle('opacity-50', !puedeEditar);
+        btn.classList.toggle('cursor-not-allowed', !puedeEditar);
+        btn.innerText = puedeEditar
+            ? (desbloquearPorAuditoria ? 'Guardar (Auditoría Dirección)' : 'Guardar Nota del Turno')
+            : 'Bloqueado (Solo Turno en Curso)';
+    }
+
+    const lbl = document.getElementById('soapie-estado-ventana');
+    if (lbl) {
+        lbl.innerText = puedeEditar
+            ? (desbloquearPorAuditoria ? '🔓 Modo Auditoría Activo' : `✓ ${estado.motivo}`)
+            : `🔒 ${estado.motivo}`;
+        lbl.className = puedeEditar
+            ? 'text-[11px] font-mono text-emerald-800 font-bold'
+            : 'text-[11px] font-mono text-rose-700 font-bold';
+    }
+
+    const badgeT = document.getElementById('badge-turno-ventana');
+    if (badgeT) {
+        badgeT.innerText = `Turno: ${VENTANAS_TURNO_MUVIEL[estado.turnoActual]?.label || estado.turnoActual}`;
+    }
+}
+
+const _origSeleccionarTurno = typeof seleccionarTurnoSOAPIE === 'function' ? seleccionarTurnoSOAPIE : null;
+seleccionarTurnoSOAPIE = function(turno) {
+    const sel = document.getElementById('soapie-turno-sel');
+    if (sel) sel.value = turno;
+    cargarTurnoSOAPIE();
+    const estado = obtenerEstadoVentanaTurnoEstricto(turno);
+    if (!estado.permitido && !(window.muvielAuditoriaForzada && esGestorMaestro())) {
+        alert(`🔒 ${estado.motivo}. Puedes consultar la nota, pero no editarla.`);
+    }
+};
+
+const _origCargarTurno = typeof cargarTurnoSOAPIE === 'function' ? cargarTurnoSOAPIE : null;
+cargarTurnoSOAPIE = function() {
+    if (_origCargarTurno) _origCargarTurno();
+    aplicarCandadoEstrictoTurno();
+};
+
+const _origGuardarSOAPIEEstricto = typeof guardarNotaSOAPIECompleta === 'function' ? guardarNotaSOAPIECompleta : null;
+guardarNotaSOAPIECompleta = function(e) {
+    const turno = document.getElementById('soapie-turno-sel')?.value || detectarTurnoActualPorHora();
+    const estado = obtenerEstadoVentanaTurnoEstricto(turno);
+    const desbloquearPorAuditoria = Boolean(window.muvielAuditoriaForzada && esGestorMaestro());
+    if (!estado.permitido && !desbloquearPorAuditoria) {
+        e.preventDefault();
+        return alert(`🔒 ${estado.motivo}.`);
+    }
+    if (_origGuardarSOAPIEEstricto) _origGuardarSOAPIEEstricto(e);
+    aplicarCandadoEstrictoTurno();
+};
+
+setTimeout(() => {
+    aplicarCandadoEstrictoTurno();
+    setInterval(aplicarCandadoEstrictoTurno, 60000);
+}, 200);
+function calcularSemaforoOMS(paciente, jornada = {}) {
+    const eventos = paciente?.eventosAdversos || [];
+    const hayCritico = eventos.some(e => e.estado === 'Abierto' && (e.oms === 'rojo' || e.severidad === 'Grave'));
+    if (hayCritico) return { nivel: 'rojo', etiqueta: 'Semáforo: Rojo', estadoGeneral: 'Crítico / Evento adverso' };
+
+    const tomas = jornada.tomasHoy ?? 0;
+    const hayAlerta = eventos.some(e => e.estado === 'Abierto' && e.oms === 'amarillo');
+    if (tomas === 0 && !hayAlerta) {
+        return { nivel: 'slate', etiqueta: 'Sin registro', estadoGeneral: 'Pendiente de captura (sin signos)' };
+    }
+    if (hayAlerta || jornada.alertaSignos) {
+        return { nivel: 'amarillo', etiqueta: 'Semáforo: Amarillo', estadoGeneral: 'Vigilancia estrecha' };
+    }
+    return { nivel: 'verde', etiqueta: 'Semáforo: Verde', estadoGeneral: 'Estable / Controlado' };
+}
+
+function registrarEventoRAM(paciente, appState, payload = {}) {
+    const estadoApp = appState || window.appState;
+    const registro = {
+        id: 'RAM-' + Date.now(),
+        tipo: payload.tipo || 'RAM',
+        medicamento: payload.medicamento || '',
+        oms: payload.oms || 'amarillo',
+        severidad: payload.severidad || 'Moderada',
+        descripcion: payload.descripcion || '',
+        conducta: payload.conducta || '',
+        fecha: new Date().toISOString(),
+        estado: 'Abierto'
+    };
+    if (paciente) {
+        paciente.eventosAdversos = paciente.eventosAdversos || [];
+        paciente.eventosAdversos.unshift(registro);
+    }
+    if (estadoApp) {
+        estadoApp.reportesHechos = estadoApp.reportesHechos || [];
+        estadoApp.reportesHechos.unshift({
+            ...registro,
+            pacienteId: paciente?.id || null,
+            pacienteNombre: paciente?.nombre || 'Sin paciente'
+        });
+    }
+    if (typeof guardarStorage === 'function') guardarStorage();
+    window.MUVIEL_CLOUD?.subirEstado();
+    return registro;
+}
+     
+</script>
+</body>
+</html>

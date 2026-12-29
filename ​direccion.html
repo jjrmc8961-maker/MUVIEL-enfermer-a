@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MUVIEL • Dirección General, Calidad y Talento Clínico</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="./muviel-core.js"></script>
+    <script>
+        if (window.MUVIEL_TAILWIND_CONFIG) tailwind.config = window.MUVIEL_TAILWIND_CONFIG;
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .glass-card {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(203, 213, 225, 0.85);
+        }
+    </style>
+</head>
+<body class="bg-clinical-mist text-slate-800 font-sans min-h-screen flex flex-col">
+
+<!-- BARRA SUPERIOR (ANCLA AZUL PETRÓLEO) -->
+<header class="bg-clinical-petrol text-white shadow-md sticky top-0 z-30 border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+        <div class="flex items-center gap-3">
+            <a href="./index.html" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition" title="Volver a Consola">
+                <i class="fa-solid fa-arrow-left"></i>
+            </a>
+            <div>
+                <h1 class="font-extrabold text-base leading-none tracking-wide">MUVIEL • Dirección General & Calidad</h1>
+                <p class="text-[10px] text-amber-300 uppercase tracking-wider mt-0.5">Gobierno Clínico • ISO 9001 • NOM-004 / NOM-019 / NOM-024</p>
+            </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span id="badge-cloud-sync" class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block" title="Estado de sincronización"></span>
+            <button type="button" onclick="exportarBaseDatosJSON()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold border border-white/15 flex items-center gap-1.5">
+                <i class="fa-solid fa-cloud-arrow-down text-emerald-400"></i> Respaldar JSON
+            </button>
+            <label class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold border border-white/15 flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-cloud-arrow-up text-brand-500"></i> Restaurar
+                <input type="file" accept=".json" onchange="importarBaseDatosJSON(event)" class="hidden">
+            </label>
+            <a href="./presupuestos.html" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold">
+                Cotizaciones MUVIEL
+            </a>
+            <a href="./index.html" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold">
+                Consola Clínica
+            </a>
+        </div>
+    </div>
+</header>
+
+<main class="max-w-7xl mx-auto w-full p-4 sm:p-6 flex-grow space-y-6">
+
+    <!-- SUBNAVEGACIÓN DE 3 PILARES DIRECTIVOS -->
+    <div class="flex flex-wrap gap-2 text-xs">
+        <button type="button" onclick="cambiarPilarDir('custodia')" id="tab-dir-custodia" class="px-4 py-2.5 rounded-xl bg-clinical-petrol text-white font-bold shadow-xs flex items-center gap-1.5">
+            <i class="fa-solid fa-shield-halved text-amber-400"></i> Custodia, Solicitudes y Forense
+        </button>
+        <button type="button" onclick="cambiarPilarDir('talento')" id="tab-dir-talento" class="px-4 py-2.5 rounded-xl bg-white text-slate-700 border border-slate-200 font-bold hover:bg-slate-50 flex items-center gap-1.5">
+            <i class="fa-solid fa-users-gear text-brand-600"></i> Talento, Agrupaciones y Rol 3x7
+        </button>
+        <button type="button" onclick="cambiarPilarDir('calidad')" id="tab-dir-calidad" class="px-4 py-2.5 rounded-xl bg-white text-slate-700 border border-slate-200 font-bold hover:bg-slate-50 flex items-center gap-1.5">
+            <i class="fa-solid fa-chart-line text-brand-600"></i> Indicadores, Ishikawa 6M y CAPA
+        </button>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- PILAR 1: CUSTODIA, SOLICITUDES Y AUDITORÍA FORENSE (NOM-004 / 024)  -->
+    <!-- =================================================================== -->
+    <section id="pilar-dir-custodia" class="space-y-6">
+        <div class="glass-card rounded-2xl shadow-xs overflow-hidden">
+            <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-amber-50/60">
+                <div>
+                    <h2 class="font-bold text-slate-800 text-sm">Solicitudes de Acceso a Expedientes Pendientes</h2>
+                    <p class="text-xs text-slate-500">Autoriza o deniega la vinculación de expedientes clínicos al personal operativo.</p>
+                </div>
+                <span id="lbl-pendientes-count" class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">0 pendientes</span>
+            </div>
+            <div id="lista-solicitudes-dir" class="divide-y divide-slate-200/70"></div>
+        </div>
+
+        <div class="glass-card rounded-2xl shadow-xs overflow-hidden">
+            <div class="p-4 border-b border-slate-200">
+                <h3 class="font-bold text-slate-800 text-sm">Mapa de Custodia Activa ("Mis Pacientes" por Profesional)</h3>
+                <p class="text-xs text-slate-500">Revoca el acceso cuando concluya una guardia, relevo o alta clínica.</p>
+            </div>
+            <div id="mapa-custodia-dir" class="divide-y divide-slate-200/70"></div>
+        </div>
+
+        <div class="glass-card rounded-2xl shadow-xs p-5 space-y-4">
+            <div class="flex flex-wrap justify-between items-center gap-3 pb-3 border-b border-slate-200">
+                <div>
+                    <h3 class="font-extrabold text-slate-800 text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-file-shield text-rose-600"></i> Bandeja de Custodia, Bajas y Auditoría Forense
+                    </h3>
+                    <p class="text-xs text-slate-500">Expedientes retirados de la consola activa bajo resguardo legal (NOM-004-SSA3 / NOM-024-SSA3)</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="abrirModalAuditores()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5">
+                        <i class="fa-solid fa-key text-amber-400"></i> Claves de Auditor
+                    </button>
+                    <button type="button" onclick="renderBandejaAuditoriaBajas()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">
+                        <i class="fa-solid fa-rotate-right"></i> Actualizar
+                    </button>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs text-slate-600">
+                    <thead class="bg-slate-100 text-slate-700 font-bold uppercase text-[10px] border-b border-slate-200">
+                        <tr>
+                            <th class="p-3">Folio Baja</th>
+                            <th class="p-3">Paciente / Folio</th>
+                            <th class="p-3">Fecha y Solicitante</th>
+                            <th class="p-3">Motivo y Justificación</th>
+                            <th class="p-3">Estado Dictamen</th>
+                            <th class="p-3 text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-auditoria-bajas" class="divide-y divide-slate-200/70"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="glass-card rounded-2xl shadow-xs overflow-hidden">
+            <div class="p-4 border-b border-slate-200">
+                <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-fingerprint text-brand-600"></i> Bitácora Pericial de Accesos y Desbloqueos (NOM-024)
+                </h3>
+                <p class="text-xs text-slate-500">Trazabilidad cronológica inmutable de cada apertura por clave PX, guardia o autorización.</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-100 text-slate-600 uppercase text-[10px] font-bold">
+                        <tr>
+                            <th class="p-3">Fecha / Hora</th>
+                            <th class="p-3">Expediente</th>
+                            <th class="p-3">Profesional / Cédula</th>
+                            <th class="p-3">Vía / Motivo</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-bitacora-pericial" class="divide-y divide-slate-200/70"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PILAR 2: TALENTO, AGRUPACIONES, STAFF MATCHING Y ROL SEMANAL 3X7    -->
+    <!-- =================================================================== -->
+    <section id="pilar-dir-talento" class="hidden space-y-6">
+        <div class="glass-card p-5 rounded-2xl shadow-xs flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div>
+                <h2 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-users-gear text-brand-600"></i> Gestión de Talento, Colectivos y Asignación
+                </h2>
+                <p class="text-xs text-slate-500">Expediente de competencias NOM-019, geolocalización y tabulador de reparto porcentual.</p>
+            </div>
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 flex flex-wrap items-center gap-3 text-xs">
+                <span class="font-bold text-slate-700"><i class="fa-solid fa-percent text-brand-600 mr-1"></i> Reparto Base:</span>
+                <div class="flex items-center gap-1">
+                    <label class="text-slate-500">Enfermero(a):</label>
+                    <input type="number" id="cfg-pct-enf" value="65" min="0" max="100" onchange="guardarConfigReparto()" class="w-12 p-1 border rounded bg-white font-bold text-center text-brand-700">%
+                </div>
+                <div class="flex items-center gap-1">
+                    <label class="text-slate-500">Agencia:</label>
+                    <input type="number" id="cfg-pct-age" value="25" min="0" max="100" onchange="guardarConfigReparto()" class="w-12 p-1 border rounded bg-white font-bold text-center text-slate-700">%
+                </div>
+                <div class="flex items-center gap-1">
+                    <label class="text-slate-500">Colectivo:</label>
+                    <input type="number" id="cfg-pct-col" value="10" min="0" max="100" onchange="guardarConfigReparto()" class="w-12 p-1 border rounded bg-white font-bold text-center text-emerald-700">%
+                </div>
+            </div>
+            <button type="button" onclick="abrirModalColaborador()" class="px-4 py-2.5 bg-brand-600 hover:bg-brand-500 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow">
+                <i class="fa-solid fa-user-plus"></i> + Alta Colaborador
+            </button>
+        </div>
+
+        <div class="glass-card p-5 rounded-2xl shadow-xs space-y-4">
+            <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-3">
+                <div>
+                    <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-people-group text-brand-600"></i> Agrupaciones Establecidas (Células de Cuidados Continuos)
+                    </h3>
+                    <p class="text-xs text-slate-500">Equipos sincronizados por turno para despachar servicios continuos desde Cotizaciones.</p>
+                </div>
+                <button type="button" onclick="abrirModalAgrupacion()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">
+                    + Nueva Agrupación
+                </button>
+            </div>
+            <div id="grid-agrupaciones-dir" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+
+        <div class="bg-clinical-petrol text-white p-5 rounded-2xl shadow-md space-y-4">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+                <div>
+                    <h3 class="text-sm font-bold flex items-center gap-2 text-brand-100">
+                        <i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i> Asistente de Emparejamiento Clínico (Staff Matching) y Rol Semanal
+                    </h3>
+                    <p class="text-[11px] text-slate-300">Evalúa la complejidad del paciente (dispositivos, heridas) y sugiere perfiles idóneos bajo la NOM-019.</p>
+                </div>
+                <select id="select-matching-paciente" onchange="ejecutarStaffMatching()" class="p-2 rounded-xl bg-slate-900 border border-white/20 text-xs text-white font-semibold w-full md:w-72">
+                    <option value="">-- Seleccionar Paciente --</option>
+                </select>
+            </div>
+
+            <div id="box-matching-resultados" class="hidden bg-white/10 p-3.5 rounded-xl border border-white/10 text-xs space-y-2.5">
+                <div id="matching-paciente-resumen" class="text-slate-200 border-b border-white/10 pb-2"></div>
+                <div id="matching-candidatos-grid" class="grid grid-cols-1 md:grid-cols-3 gap-2.5"></div>
+            </div>
+
+            <div id="box-rol-semanal" class="hidden bg-white text-slate-800 p-4 rounded-2xl space-y-3">
+                <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
+                    <div>
+                        <h4 class="font-bold text-slate-800 text-xs">Matriz Semanal de Cobertura y Guardias (3 Turnos/Día)</h4>
+                        <p class="text-[11px] text-slate-500">Asignación de personal por turno (Matutino, Vespertino, Nocturno) y dispersión financiera.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="rol-paciente-nombre" class="font-bold text-brand-700 text-xs bg-brand-50 px-3 py-1 rounded-lg border border-brand-200"></span>
+                        <button type="button" onclick="guardarRolSemanal()" class="px-3.5 py-1.5 bg-brand-600 hover:bg-brand-500 text-white rounded-xl text-xs font-bold">
+                            Guardar Rol Semanal
+                        </button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead>
+                            <tr class="bg-clinical-petrol text-white text-[10px] uppercase">
+                                <th class="p-2">Día</th>
+                                <th class="p-2">Turno</th>
+                                <th class="p-2">Colaborador Asignado</th>
+                                <th class="p-2 text-right">Tarifa ($)</th>
+                                <th class="p-2 text-right">Enf. (<span class="pct-enf-lbl">65</span>%)</th>
+                                <th class="p-2 text-right">Agencia (<span class="pct-age-lbl">25</span>%)</th>
+                                <th class="p-2 text-right">Colectivo (<span class="pct-col-lbl">10</span>%)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-rol-semanal" class="divide-y divide-slate-200 text-[11px]"></tbody>
+                        <tfoot>
+                            <tr class="bg-slate-100 font-bold border-t-2 border-slate-300 text-xs">
+                                <td colspan="3" class="p-2.5 text-right uppercase">Totales Semanales Consolidados:</td>
+                                <td id="total-rol-cotizado" class="p-2.5 text-right font-mono">$0.00</td>
+                                <td id="total-rol-enfermero" class="p-2.5 text-right font-mono text-brand-700">$0.00</td>
+                                <td id="total-rol-agencia" class="p-2.5 text-right font-mono">$0.00</td>
+                                <td id="total-rol-colectivo" class="p-2.5 text-right font-mono text-emerald-700">$0.00</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card p-5 rounded-2xl shadow-xs space-y-4">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
+                    <i class="fa-solid fa-address-book text-brand-600"></i> Plantilla y Padrón de Profesionales (@muviel.com.mx)
+                </h3>
+                <span id="contador-personal" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">0 Registrados</span>
+            </div>
+            <div id="grid-personal" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PILAR 3: INDICADORES DE GESTIÓN, ISHIKAWA 6M Y PLANES CAPA (PHVA)   -->
+    <!-- =================================================================== -->
+    <section id="pilar-dir-calidad" class="hidden space-y-6">
+        <div class="bg-clinical-petrol text-white p-5 rounded-2xl shadow-sm flex flex-wrap justify-between items-center gap-4">
+            <div>
+                <h2 class="text-lg font-extrabold flex items-center gap-2">
+                    <i class="fa-solid fa-chart-pie text-brand-500"></i> Tablero de Gestión, Indicadores y Calidad Asistencial
+                </h2>
+                <p class="text-xs text-slate-300 mt-0.5">Métricas operativas, metrología de invasivos, análisis causa-raíz 6M y ciclo PHVA.</p>
+            </div>
+            <div class="flex flex-wrap gap-2 text-xs">
+                <button type="button" onclick="abrirModalTriageIncidente()" class="px-3.5 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl font-bold flex items-center gap-1.5">
+                    <i class="fa-solid fa-scale-balanced"></i> Clasificar Incidente (Triage)
+                </button>
+                <button type="button" onclick="abrirModalIshikawa()" class="px-3.5 py-2 bg-white/15 hover:bg-white/25 text-white rounded-xl font-bold flex items-center gap-1.5">
+                    <i class="fa-solid fa-diagram-project text-brand-500"></i> + Análisis Ishikawa (6M)
+                </button>
+                <button type="button" onclick="abrirModalCAPA()" class="px-3.5 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-xl font-bold flex items-center gap-1.5">
+                    <i class="fa-solid fa-arrows-spin"></i> + Plan CAPA (PHVA)
+                </button>
+            </div>
+        </div>
+
+        <div class="glass-card p-4 rounded-2xl shadow-xs flex flex-wrap items-center justify-between gap-4 text-xs">
+            <span class="font-bold text-slate-700"><i class="fa-solid fa-filter text-brand-600 mr-1"></i> Periodo de Análisis:</span>
+            <div class="flex flex-wrap items-center gap-3">
+                <select id="ind-filtro-tipo" onchange="cambiarModoFiltroIndicadores()" class="p-2 border rounded-xl bg-slate-50 font-bold">
+                    <option value="mes">Mensual</option>
+                    <option value="trimestre">Trimestral (Q)</option>
+                    <option value="anio">Anual</option>
+                </select>
+                <select id="ind-select-mes" onchange="calcularYRenderizarIndicadores()" class="p-2 border rounded-xl bg-white font-semibold">
+                    <option value="0">Enero</option><option value="1">Febrero</option><option value="2">Marzo</option>
+                    <option value="3">Abril</option><option value="4">Mayo</option><option value="5">Junio</option>
+                    <option value="6">Julio</option><option value="7">Agosto</option><option value="8">Septiembre</option>
+                    <option value="9">Octubre</option><option value="10">Noviembre</option><option value="11" selected>Diciembre</option>
+                </select>
+                <select id="ind-select-trimestre" onchange="calcularYRenderizarIndicadores()" class="hidden p-2 border rounded-xl bg-white font-semibold">
+                    <option value="Q1">1er Trimestre (Ene - Mar)</option>
+                    <option value="Q2">2do Trimestre (Abr - Jun)</option>
+                    <option value="Q3">3er Trimestre (Jul - Sep)</option>
+                    <option value="Q4" selected>4to Trimestre (Oct - Dic)</option>
+                </select>
+                <select id="ind-select-anio" onchange="calcularYRenderizarIndicadores()" class="p-2 border rounded-xl bg-white font-bold text-brand-700">
+                    <option value="2025">2025</option>
+                    <option value="2026" selected>2026</option>
+                    <option value="2027">2027</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="glass-card p-4 rounded-2xl flex items-center gap-3">
+                <div class="p-3 bg-brand-50 text-brand-600 rounded-xl"><i class="fa-solid fa-user-nurse text-xl"></i></div>
+                <div>
+                    <p class="text-[10px] text-slate-400 font-bold uppercase">Notas / Atenciones</p>
+                    <h3 class="text-2xl font-black text-slate-800" id="kpi-total-atenciones">0</h3>
+                </div>
+            </div>
+            <div class="glass-card p-4 rounded-2xl flex items-center gap-3">
+                <div class="p-3 bg-slate-100 text-slate-700 rounded-xl"><i class="fa-solid fa-syringe text-xl"></i></div>
+                <div>
+                    <p class="text-[10px] text-slate-400 font-bold uppercase">Dispositivos Instalados</p>
+                    <h3 class="text-2xl font-black text-slate-800" id="kpi-total-cateteres">0</h3>
+                </div>
+            </div>
+            <div class="glass-card p-4 rounded-2xl flex items-center gap-3">
+                <div class="p-3 bg-rose-50 text-rose-600 rounded-xl"><i class="fa-solid fa-bandage text-xl"></i></div>
+                <div>
+                    <p class="text-[10px] text-slate-400 font-bold uppercase">Valoraciones Heridas</p>
+                    <h3 class="text-2xl font-black text-rose-700" id="kpi-total-curaciones">0</h3>
+                </div>
+            </div>
+            <div class="glass-card p-4 rounded-2xl flex items-center gap-3">
+                <div class="p-3 bg-amber-50 text-amber-600 rounded-xl"><i class="fa-solid fa-triangle-exclamation text-xl"></i></div>
+                <div>
+                    <p class="text-[10px] text-slate-400 font-bold uppercase">Tasa Complicaciones IV</p>
+                    <h3 class="text-2xl font-black text-amber-700" id="kpi-tasa-flebitis">0%</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card p-5 rounded-2xl space-y-3">
+            <h3 class="font-bold text-slate-800 text-sm border-b pb-2">Metrología de Dispositivos Invasivos y Calidad IV</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead>
+                        <tr class="bg-clinical-petrol text-white text-[10px] uppercase">
+                            <th class="p-2.5">Tipo Dispositivo</th>
+                            <th class="p-2.5 text-center">Instalados</th>
+                            <th class="p-2.5 text-center">Retirados</th>
+                            <th class="p-2.5 text-center">% Sin Complicación</th>
+                            <th class="p-2.5">Principal Motivo Retiro</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ind-tabla-invasivos" class="divide-y divide-slate-200"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 text-xs">
+            <div class="glass-card p-5 rounded-2xl space-y-3">
+                <h3 class="font-bold text-slate-800 text-sm border-b pb-2">Análisis Causa-Raíz Ishikawa (6M)</h3>
+                <div id="lista-ishikawa-calidad" class="space-y-2.5 max-h-96 overflow-y-auto"></div>
+            </div>
+            <div class="glass-card p-5 rounded-2xl space-y-3">
+                <h3 class="font-bold text-slate-800 text-sm border-b pb-2">Planes de Acción CAPA (Ciclo Deming PHVA)</h3>
+                <div id="lista-capa-calidad" class="space-y-2.5 max-h-96 overflow-y-auto"></div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- MODALES DIRECTIVOS -->
+<div id="modal-colaborador" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden text-xs">
+        <div class="bg-clinical-petrol text-white p-4 flex justify-between items-center shrink-0">
+            <h3 class="font-bold text-sm"><i class="fa-solid fa-user-nurse text-brand-500 mr-1.5"></i> Expediente Integral del Colaborador</h3>
+            <button type="button" onclick="cerrarModal('modal-colaborador')" class="text-slate-300 hover:text-white text-lg">✕</button>
+        </div>
+        <form onsubmit="guardarColaborador(event)" class="p-5 space-y-3.5 overflow-y-auto flex-1">
+            <input type="hidden" id="pers-id">
+            <input type="hidden" id="pers-lat">
+            <input type="hidden" id="pers-lon">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">Nombre Completo *</label>
+                    <input type="text" id="pers-nombre" required placeholder="Ej. L.E. María Elena Soto" class="w-full p-2 border rounded-xl bg-slate-50">
+                </div>
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">Cédula Profesional *</label>
+                    <input type="text" id="pers-cedula" required placeholder="Ej. 12345678" class="w-full p-2 border rounded-xl bg-slate-50 font-mono">
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">Nivel Profesional (NOM-019) *</label>
+                    <select id="pers-nivel" class="w-full p-2 border rounded-xl bg-slate-50 font-semibold">
+                        <option value="especialista">Lic. en Enfermería con Especialidad / Posgrado</option>
+                        <option value="licenciado" selected>Licenciado(a) en Enfermería General</option>
+                        <option value="medico">Médico Tratante / Especialista</option>
+                        <option value="tecnico">Técnico(a) en Enfermería</option>
+                        <option value="auxiliar">Auxiliar / Cuidador</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">Correo Institucional (@muviel.com.mx) *</label>
+                    <input type="email" id="pers-correo" required placeholder="nombre@muviel.com.mx" class="w-full p-2 border rounded-xl bg-slate-50">
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">Agrupación / Colectivo</label>
+                    <input type="text" id="pers-colectivo" placeholder="Ej. Célula A / Plantilla Central" class="w-full p-2 border rounded-xl bg-slate-50">
+                </div>
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">Teléfono / WhatsApp *</label>
+                    <input type="text" id="pers-tel" required placeholder="Ej. 2281234567" class="w-full p-2 border rounded-xl bg-slate-50">
+                </div>
+            </div>
+
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+                <div class="flex justify-between items-center">
+                    <label class="font-bold text-slate-800">Ubicación / Zona de Residencia</label>
+                    <button type="button" onclick="capturarGpsColaborador()" class="px-2.5 py-1 bg-brand-50 text-brand-700 border border-brand-200 rounded-lg text-[11px] font-bold">
+                        <i class="fa-solid fa-crosshairs mr-1"></i> Capturar GPS
+                    </button>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="text" id="pers-colonia" placeholder="Colonia / Zona" class="p-2 border rounded-xl bg-white">
+                    <div id="pers-gps-status" class="p-2 bg-white border rounded-xl text-[11px] text-slate-500 font-mono truncate">📍 Sin GPS</div>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1.5">
+                <label class="font-bold text-slate-800 block">Disponibilidad de Turnos:</label>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
+                    <label class="flex items-center gap-1.5 p-1.5 border rounded-lg bg-white"><input type="checkbox" id="disp-mat"> Matutino (7-15h)</label>
+                    <label class="flex items-center gap-1.5 p-1.5 border rounded-lg bg-white"><input type="checkbox" id="disp-vesp"> Vespertino (14-21h)</label>
+                    <label class="flex items-center gap-1.5 p-1.5 border rounded-lg bg-white"><input type="checkbox" id="disp-noc"> Nocturno (12h)</label>
+                    <label class="flex items-center gap-1.5 p-1.5 border rounded-lg bg-white"><input type="checkbox" id="disp-24"> Guardia 24 hrs</label>
+                    <label class="flex items-center gap-1.5 p-1.5 border rounded-lg bg-white"><input type="checkbox" id="disp-fds"> Fines de Semana</label>
+                    <label class="flex items-center gap-1.5 p-1.5 border rounded-lg bg-white"><input type="checkbox" id="disp-proc"> Visita / Curación</label>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+                <div class="flex justify-between items-center">
+                    <label class="font-bold text-slate-800">Cursos y Educación Continua</label>
+                    <button type="button" onclick="agregarFilaCurso()" class="px-2.5 py-1 bg-slate-800 text-white rounded-lg text-[10px] font-bold">+ Agregar Curso</button>
+                </div>
+                <div id="pers-lista-cursos" class="space-y-1.5"></div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="bg-brand-50/50 p-3 rounded-xl border border-brand-200 space-y-1">
+                    <label class="font-bold text-brand-900 block">Certificaciones Auditadas:</label>
+                    <label class="flex items-center gap-1.5 text-[11px]"><input type="checkbox" id="pers-cert-infusion"> Terapia Infusión (NOM-022)</label>
+                    <label class="flex items-center gap-1.5 text-[11px]"><input type="checkbox" id="pers-cert-heridas"> Clínica de Heridas / Estomas</label>
+                    <label class="flex items-center gap-1.5 text-[11px]"><input type="checkbox" id="pers-cert-bls"> Soporte Vital Básico (BLS)</label>
+                </div>
+                <div class="bg-emerald-50/50 p-3 rounded-xl border border-emerald-200 space-y-1">
+                    <label class="font-bold text-emerald-900 block">Blindaje Ético y Legal:</label>
+                    <label class="flex items-center gap-1.5 text-[11px]"><input type="checkbox" id="pers-check-penales"> Sin Antecedentes Penales</label>
+                    <label class="flex items-center gap-1.5 text-[11px]"><input type="checkbox" id="pers-check-referencias"> Referencias Laborales OK</label>
+                    <label class="flex items-center gap-1.5 text-[11px]"><input type="checkbox" id="pers-check-ine"> INE / Cédula Cotejada</label>
+                </div>
+            </div>
+
+            <div>
+                <label class="font-bold text-slate-700 block mb-1">Estado Operativo</label>
+                <select id="pers-estado" class="w-full p-2 border rounded-xl bg-slate-50 font-semibold">
+                    <option value="Disponible">🟢 Disponible</option>
+                    <option value="En Servicio">🔵 En Servicio (Asignado)</option>
+                    <option value="Descanso">⚪ Descanso / Inactivo</option>
+                </select>
+            </div>
+
+            <div class="border-t pt-3 flex justify-end gap-2">
+                <button type="button" onclick="cerrarModal('modal-colaborador')" class="px-4 py-2 bg-slate-100 font-bold rounded-xl">Cancelar</button>
+                <button type="submit" class="px-5 py-2 bg-brand-600 text-white font-bold rounded-xl shadow">Guardar Expediente</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="modal-agrupacion" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-xl overflow-hidden text-xs">
+        <div class="bg-clinical-petrol text-white px-5 py-4 flex justify-between items-center">
+            <h3 class="font-bold text-sm">Configurar Agrupación / Célula Clínica</h3>
+            <button type="button" onclick="cerrarModal('modal-agrupacion')" class="text-slate-300 hover:text-white">✕</button>
+        </div>
+        <form onsubmit="guardarAgrupacion(event)" class="p-5 space-y-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">Nombre de la Agrupación *</label>
+                    <input type="text" id="ag-celula-nombre" required placeholder="Ej. Célula A - Cuidados Críticos 24h" class="w-full p-2 border rounded-xl">
+                </div>
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">Enfoque Clínico *</label>
+                    <input type="text" id="ag-enfoque" required placeholder="Ej. Terapia IV, Heridas y Postoperatorio" class="w-full p-2 border rounded-xl">
+                </div>
+            </div>
+            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
+                <div class="flex justify-between items-center">
+                    <label class="font-bold text-slate-800">Integrantes y Turnos Asignados</label>
+                    <button type="button" onclick="agregarFilaIntegrante()" class="px-2.5 py-1 rounded-lg bg-brand-600 text-white font-bold text-[11px]">+ Añadir Integrante</button>
+                </div>
+                <div id="contenedor-filas-integrantes" class="space-y-2"></div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t">
+                <button type="button" onclick="cerrarModal('modal-agrupacion')" class="px-4 py-2 rounded-xl bg-slate-100 font-semibold">Cancelar</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-brand-600 text-white font-bold">Guardar Agrupación</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="modal-ishikawa" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden text-xs">
+        <div class="bg-clinical-petrol text-white p-4 flex justify-between items-center shrink-0">
+            <h3 class="font-bold text-sm"><i class="fa-solid fa-diagram-project text-brand-500 mr-1.5"></i> Análisis Causa-Raíz Ishikawa (Diagrama 6M + 5 Porqués)</h3>
+            <button type="button" onclick="cerrarModal('modal-ishikawa')" class="text-slate-300 hover:text-white text-lg">✕</button>
+        </div>
+        <form onsubmit="guardarAnalisisIshikawa(event)" class="p-5 space-y-4 overflow-y-auto flex-1">
+            <div class="bg-rose-50 p-3 rounded-xl border border-rose-200">
+                <label class="font-bold text-rose-900 block mb-1 uppercase">Efecto / Problema Detectado (Cabeza del Diagrama) *</label>
+                <input type="text" id="ish-problema" required placeholder="Ej. Flebitis Grado 2 en CVP tras 48h de infusión" class="w-full p-2 border border-rose-300 rounded-xl bg-white font-bold">
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="bg-slate-50 p-2.5 rounded-xl border"><label class="font-bold block mb-1">1. Mano de Obra</label><textarea id="ish-m-mano" rows="2" class="w-full p-1.5 border rounded-lg bg-white"></textarea></div>
+                <div class="bg-slate-50 p-2.5 rounded-xl border"><label class="font-bold block mb-1">2. Método (Procesos)</label><textarea id="ish-m-metodo" rows="2" class="w-full p-1.5 border rounded-lg bg-white"></textarea></div>
+                <div class="bg-slate-50 p-2.5 rounded-xl border"><label class="font-bold block mb-1">3. Materiales / Fármacos</label><textarea id="ish-m-material" rows="2" class="w-full p-1.5 border rounded-lg bg-white"></textarea></div>
+                <div class="bg-slate-50 p-2.5 rounded-xl border"><label class="font-bold block mb-1">4. Máquinas / Equipos</label><textarea id="ish-m-maquina" rows="2" class="w-full p-1.5 border rounded-lg bg-white"></textarea></div>
+                <div class="bg-slate-50 p-2.5 rounded-xl border"><label class="font-bold block mb-1">5. Medio Ambiente</label><textarea id="ish-m-ambiente" rows="2" class="w-full p-1.5 border rounded-lg bg-white"></textarea></div>
+                <div class="bg-slate-50 p-2.5 rounded-xl border"><label class="font-bold block mb-1">6. Medición (Monitoreo)</label><textarea id="ish-m-medicion" rows="2" class="w-full p-1.5 border rounded-lg bg-white"></textarea></div>
+            </div>
+            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-1.5">
+                <p class="font-bold text-slate-800 uppercase">Profundización: Técnica de los 5 Porqués</p>
+                <input type="text" id="ish-pq1" placeholder="1. ¿Por qué ocurrió el problema inicial?" class="w-full p-1.5 border rounded-lg bg-white">
+                <input type="text" id="ish-pq2" placeholder="2. ¿Por qué se originó lo anterior?" class="w-full p-1.5 border rounded-lg bg-white">
+                <input type="text" id="ish-pq3" placeholder="3. ¿Por qué falló ese control?" class="w-full p-1.5 border rounded-lg bg-white">
+                <input type="text" id="ish-pq4" placeholder="4. ¿Por qué no se detectó a tiempo?" class="w-full p-1.5 border rounded-lg bg-white">
+                <input type="text" id="ish-pq5" oninput="document.getElementById('ish-causa-raiz').value = this.value" placeholder="5. ¿Por qué ocurrió la falla sistémica de fondo? (Autocompleta Causa Raíz)" class="w-full p-1.5 border border-brand-400 rounded-lg bg-brand-50/40 font-bold">
+            </div>
+            <div class="bg-amber-50 p-3 rounded-xl border border-amber-300">
+                <label class="font-bold text-amber-900 block mb-1">Causa Raíz Primaria Identificada *</label>
+                <input type="text" id="ish-causa-raiz" required class="w-full p-2 border rounded-xl bg-white font-semibold">
+            </div>
+            <div class="border-t pt-3 flex justify-end gap-2">
+                <button type="button" onclick="cerrarModal('modal-ishikawa')" class="px-4 py-2 bg-slate-100 font-bold rounded-xl">Cancelar</button>
+                <button type="submit" class="px-5 py-2 bg-brand-600 text-white font-bold rounded-xl shadow">Guardar Ishikawa 6M</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="modal-triage-incidente" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden text-xs">
+        <div class="bg-clinical-petrol text-white p-4 flex justify-between items-center">
+            <h3 class="font-bold text-sm"><i class="fa-solid fa-scale-balanced text-brand-500 mr-1.5"></i> Clasificación de Incidentes (Modelo OMS / CSG)</h3>
+            <button type="button" onclick="cerrarModal('modal-triage-incidente')" class="text-slate-300 hover:text-white text-lg">✕</button>
+        </div>
+        <form onsubmit="transferirTriageACAPA(event)" class="p-5 space-y-3.5">
+            <div>
+                <label class="font-bold block mb-1">1. ¿La falla u omisión alcanzó físicamente al paciente?</label>
+                <select id="tr-alcance" onchange="evaluarTriageIncidente()" class="w-full p-2 border rounded-xl bg-white font-semibold">
+                    <option value="NO">NO — Interceptado antes de llegar al paciente</option>
+                    <option value="SI">SÍ — Alcanzó al paciente</option>
+                </select>
+            </div>
+            <div id="box-tr-dano" class="hidden">
+                <label class="font-bold block mb-1">2. ¿Produjo daño o alteración clínica en el paciente?</label>
+                <select id="tr-dano" onchange="evaluarTriageIncidente()" class="w-full p-2 border rounded-xl bg-white font-semibold">
+                    <option value="NO">NO — Sin daño fisiológico</option>
+                    <option value="SI">SÍ — Generó lesión o evento adverso</option>
+                </select>
+            </div>
+            <div id="box-tr-sev" class="hidden">
+                <label class="font-bold block mb-1">3. Severidad observada:</label>
+                <select id="tr-sev" onchange="evaluarTriageIncidente()" class="w-full p-2 border rounded-xl bg-white font-semibold">
+                    <option value="leve">Leve / Reversible</option>
+                    <option value="moderado">Moderado</option>
+                    <option value="grave">Grave / Evento Centinela</option>
+                </select>
+            </div>
+            <div id="box-tr-dictamen" class="p-4 rounded-xl border bg-emerald-50 border-emerald-300 text-emerald-900 text-center">
+                <h4 id="tr-titulo" class="font-black text-sm uppercase">🟢 CUASI-FALLA (Near Miss)</h4>
+                <p id="tr-desc" class="mt-1">Error interceptado a tiempo. Requiere barrera preventiva.</p>
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t">
+                <button type="button" onclick="cerrarModal('modal-triage-incidente')" class="px-4 py-2 bg-slate-100 font-bold rounded-xl">Cerrar</button>
+                <button type="submit" class="px-5 py-2 bg-brand-600 text-white font-bold rounded-xl">Transferir a Plan CAPA →</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="modal-capa" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden text-xs">
+        <div class="bg-clinical-petrol text-white p-4 flex justify-between items-center shrink-0">
+            <h3 class="font-bold text-sm"><i class="fa-solid fa-arrows-spin text-brand-500 mr-1.5"></i> Plan de Acciones CAPA (Ciclo Deming PHVA)</h3>
+            <button type="button" onclick="cerrarModal('modal-capa')" class="text-slate-300 hover:text-white text-lg">✕</button>
+        </div>
+        <form onsubmit="guardarCAPA(event)" class="p-5 space-y-4 overflow-y-auto flex-1">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3 rounded-xl border">
+                <div>
+                    <label class="font-bold block mb-1">Tipo de Acción *</label>
+                    <select id="capa-tipo" class="w-full p-2 border rounded-xl bg-white font-semibold">
+                        <option value="Correctiva">🔴 Acción Correctiva</option>
+                        <option value="Preventiva">🟡 Acción Preventiva</option>
+                        <option value="Mejora">🟢 Oportunidad de Mejora</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="font-bold block mb-1">Origen del Hallazgo *</label>
+                    <select id="capa-origen" class="w-full p-2 border rounded-xl bg-white">
+                        <option value="Auditoría Clínica">Auditoría Clínica / Bitácora</option>
+                        <option value="Terapia Infusión NOM-022">Terapia Infusión / NOM-022</option>
+                        <option value="Farmacovigilancia">Farmacovigilancia / Cardex</option>
+                        <option value="Cuidado de Heridas">Cuidado de Heridas</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="font-bold block mb-1">Fecha Compromiso *</label>
+                    <input type="date" id="capa-fecha-meta" required class="w-full p-2 border rounded-xl bg-white">
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div><label class="font-bold block mb-1">Hallazgo / No Conformidad *</label><textarea id="capa-hallazgo" rows="2" required class="w-full p-2 border rounded-xl"></textarea></div>
+                <div><label class="font-bold block mb-1">Causa Raíz Determinada *</label><textarea id="capa-causa" rows="2" required class="w-full p-2 border rounded-xl"></textarea></div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="bg-slate-50 p-3 rounded-xl border"><label class="font-bold text-slate-800 block mb-1">P — Planificar *</label><textarea id="capa-plan" rows="2" required class="w-full p-2 border rounded-lg bg-white"></textarea></div>
+                <div class="bg-slate-50 p-3 rounded-xl border"><label class="font-bold text-slate-800 block mb-1">H — Hacer (Ejecución)</label><textarea id="capa-hacer" rows="2" class="w-full p-2 border rounded-lg bg-white"></textarea></div>
+                <div class="bg-slate-50 p-3 rounded-xl border"><label class="font-bold text-slate-800 block mb-1">V — Verificar Eficacia</label><textarea id="capa-verificar" rows="2" class="w-full p-2 border rounded-lg bg-white"></textarea></div>
+                <div class="bg-slate-50 p-3 rounded-xl border"><label class="font-bold text-slate-800 block mb-1">A — Actuar (Estandarizar)</label><textarea id="capa-actuar" rows="2" class="w-full p-2 border rounded-lg bg-white"></textarea></div>
+            </div>
+            <div class="flex justify-between items-center bg-slate-50 p-3 rounded-xl border">
+                <label class="font-bold">Estado del Ciclo CAPA:</label>
+                <select id="capa-estado" class="p-2 border rounded-xl bg-white font-bold">
+                    <option value="Abierta">🟡 Abierta</option>
+                    <option value="En Proceso">🔵 En Proceso</option>
+                    <option value="Verificada">🟣 Verificada</option>
+                    <option value="Cerrada">🟢 Cerrada</option>
+                </select>
+            </div>
+            <div class="border-t pt-3 flex justify-end gap-2">
+                <button type="button" onclick="cerrarModal('modal-capa')" class="px-4 py-2 bg-slate-100 font-bold rounded-xl">Cancelar</button>
+                <button type="submit" class="px-5 py-2 bg-brand-600 text-white font-bold rounded-xl shadow">Guardar Plan CAPA</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="modal-auditores" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden text-xs">
+        <div class="bg-clinical-petrol text-white px-5 py-4 flex justify-between items-center">
+            <h3 class="font-bold text-sm"><i class="fa-solid fa-key text-amber-400 mr-1.5"></i> Auditores Acreditados y PIN Pericial (NOM-024)</h3>
+            <button type="button" onclick="cerrarModal('modal-auditores')" class="text-slate-300 hover:text-white">✕</button>
+        </div>
+        <div class="p-5 space-y-4">
+            <form onsubmit="agregarAuditorAutorizado(event)" class="grid grid-cols-12 gap-2 bg-slate-50 p-3 rounded-xl border">
+                <input type="text" id="aud-nombre" required placeholder="Nombre Auditor" class="col-span-5 p-2 border rounded-lg bg-white">
+                <input type="text" id="aud-rol" required placeholder="Cargo / Rol" class="col-span-4 p-2 border rounded-lg bg-white">
+                <input type="text" id="aud-pin" required minlength="4" maxlength="6" placeholder="PIN" class="col-span-3 p-2 border rounded-lg bg-white font-mono">
+                <button type="submit" class="col-span-12 py-2 bg-brand-600 text-white font-bold rounded-lg">+ Autorizar Auditor</button>
+            </form>
+            <div id="lista-auditores-dir" class="divide-y divide-slate-200 max-h-56 overflow-y-auto"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function inicializarDireccion() {
+        const sesion = verificarGuardiaPagina(true);
+        if (!sesion) return;
+        if (!esGestorMaestro()) {
+            alert('⛔ Acceso restringido exclusivamente a Dirección General.');
+            window.location.href = './index.html';
+            return;
+        }
+
+        const cfg = appState.configReparto || { enfermero: 65, agencia: 25, colectivo: 10 };
+        document.getElementById('cfg-pct-enf').value = cfg.enfermero;
+        document.getElementById('cfg-pct-age').value = cfg.agencia;
+        document.getElementById('cfg-pct-col').value = cfg.colectivo;
+
+        renderizarTodoDireccion();
+        window.MUVIEL_CLOUD?.marcarEstado?.(navigator.onLine ? 'ok' : 'offline');
+        if (navigator.onLine) window.MUVIEL_CLOUD?.sincronizarPendientes?.();
+    }
+
+    window.addEventListener('DOMContentLoaded', inicializarDireccion);
+    window.addEventListener('pageshow', () => {
+        const sesion = verificarGuardiaPagina(false);
+        if (sesion && esGestorMaestro()) {
+            renderizarTodoDireccion();
+            if (navigator.onLine) window.MUVIEL_CLOUD?.sincronizarPendientes?.();
+        }
+    });
+
+    function cambiarPilarDir(pilar) {
+        ['custodia', 'talento', 'calidad'].forEach(p => {
+            document.getElementById(`pilar-dir-${p}`).classList.toggle('hidden', p !== pilar);
+            document.getElementById(`tab-dir-${p}`).className = p === pilar
+                ? 'px-4 py-2.5 rounded-xl bg-clinical-petrol text-white font-bold shadow-xs flex items-center gap-1.5'
+                : 'px-4 py-2.5 rounded-xl bg-white text-slate-700 border border-slate-200 font-bold hover:bg-slate-50 flex items-center gap-1.5';
+        });
+        renderizarTodoDireccion();
+    }
+
+    function renderizarTodoDireccion() {
+        renderCustodiaYSolicitudes();
+        renderBandejaAuditoriaBajas();
+        renderBitacoraPericial();
+        renderAgrupacionesDir();
+        renderPlantillaPersonal();
+        poblarSelectMatching();
+        calcularYRenderizarIndicadores();
+        renderIshikawaYCAPA();
+    }
+
+    function renderCustodiaYSolicitudes() {
+        const contSol = document.getElementById('lista-solicitudes-dir');
+        const contMapa = document.getElementById('mapa-custodia-dir');
+        const pendientes = (appState.solicitudesAcceso || []).filter(s => s.estado === 'Pendiente');
+        document.getElementById('lbl-pendientes-count').innerText = `${pendientes.length} pendiente(s)`;
+
+        contSol.innerHTML = pendientes.length === 0
+            ? '<p class="p-5 text-xs text-slate-400">No hay solicitudes pendientes de autorización.</p>'
+            : pendientes.map(s => `
+                <div class="p-4 flex flex-wrap justify-between items-center gap-3 text-xs hover:bg-slate-50">
+                    <div>
+                        <span class="font-mono font-bold text-brand-700">${s.pacienteId} (${s.pacienteIniciales || ''})</span>
+                        <p class="font-bold text-slate-900">${s.nombre} • Céd. ${s.cedula} (${s.profesion || 'Clínico'})</p>
+                        <p class="text-slate-500">Motivo: <strong>${s.motivo}</strong> • ${s.fecha}</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="resolverSolicitud('${s.id}', 'Autorizada')" class="px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold">Autorizar y Vincular</button>
+                        <button type="button" onclick="resolverSolicitud('${s.id}', 'Denegada')" class="px-3.5 py-1.5 rounded-xl bg-rose-100 text-rose-700 font-bold">Denegar</button>
+                    </div>
+                </div>
+            `).join('');
+
+        contMapa.innerHTML = (appState.pacientes || []).length === 0
+            ? '<p class="p-5 text-xs text-slate-400">No hay expedientes registrados.</p>'
+            : appState.pacientes.map(p => {
+                const clave = asegurarClavePaciente(p);
+                const lista = p.autorizadoPara || [];
+                return `
+                    <div class="p-4 flex flex-wrap justify-between items-center gap-3 text-xs">
+                        <div>
+                            <p class="font-bold text-slate-900">${p.nombre} <span class="font-mono text-slate-400">(${p.id})</span> <span class="ml-1 px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-mono text-[10px]">${clave}</span></p>
+                            <p class="text-slate-500">Profesionales vinculados: <strong>${lista.length}</strong></p>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            ${lista.length === 0 ? '<span class="text-slate-400 italic">Solo Dirección</span>' : lista.map(uid => `
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 font-mono text-[11px]">
+                                    ${uid}
+                                    <button type="button" onclick="revocarAcceso('${p.id}', '${uid}')" class="text-rose-600 font-bold" title="Revocar acceso">✕</button>
+                                </span>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+    }
+
+    function resolverSolicitud(solId, decision) {
+        const sol = appState.solicitudesAcceso.find(s => s.id === solId);
+        if (!sol) return;
+        sol.estado = decision;
+        const p = appState.pacientes.find(x => String(x.id) === String(sol.pacienteId));
+        if (p) {
+            asegurarClavePaciente(p);
+            if (decision === 'Autorizada' && !p.autorizadoPara.includes(sol.uid)) {
+                p.autorizadoPara.push(sol.uid);
+            }
+            p.bitacoraAccesos.push({
+                fecha: new Date().toLocaleString('es-MX'),
+                uid: sol.uid,
+                nombre: sol.nombre,
+                profesion: sol.profesion || 'Clínico',
+                cedula: sol.cedula,
+                via: `Dirección MUVIEL: ${decision}`
+            });
+        }
+        guardarStorage();
+        renderCustodiaYSolicitudes();
+        renderBitacoraPericial();
+    }
+
+    function revocarAcceso(pacienteId, uid) {
+        if (!confirm('¿Retirar acceso de este profesional al expediente?')) return;
+        const p = appState.pacientes.find(x => String(x.id) === String(pacienteId));
+        if (!p) return;
+        p.autorizadoPara = (p.autorizadoPara || []).filter(u => u !== uid);
+        p.bitacoraAccesos.push({
+            fecha: new Date().toLocaleString('es-MX'),
+            uid,
+            nombre: uid,
+            profesion: 'Revocación Directiva',
+            cedula: '8565853',
+            via: 'Acceso revocado por Dirección'
+        });
+        guardarStorage();
+        renderCustodiaYSolicitudes();
+        renderBitacoraPericial();
+    }
+
+    function renderBandejaAuditoriaBajas() {
+        const tbody = document.getElementById('tbody-auditoria-bajas');
+        const bajas = appState.auditoriaBajas || [];
+        if (bajas.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-slate-400 italic">No hay expedientes en custodia legal o solicitudes de baja registradas.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = bajas.map(b => `
+            <tr class="hover:bg-slate-50">
+                <td class="p-3 font-mono font-bold text-rose-700">${b.folioBaja || 'BAJA-' + b.id}</td>
+                <td class="p-3 font-bold">${b.pacienteNombre} (${b.pacienteId})</td>
+                <td class="p-3">${b.fecha}<br><span class="text-[11px] text-slate-400">${b.solicitante || ''}</span></td>
+                <td class="p-3">${b.motivo}</td>
+                <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">${b.estado || 'En Cuarentena'}</span></td>
+                <td class="p-3 text-center">
+                    <button type="button" onclick="dictaminarBaja('${b.id}')" class="px-3 py-1 rounded-lg bg-clinical-petrol text-white font-bold">Dictaminar</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function dictaminarBaja(id) {
+        const b = (appState.auditoriaBajas || []).find(x => String(x.id) === String(id));
+        if (!b) return;
+        const res = prompt('Dictamen Pericial:\n1 = Archivo y Custodia Legal 5 años (NOM-004)\n2 = Restaurar expediente a consola activa', '1');
+        if (res === '1') {
+            b.estado = 'Custodia Legal 5 Años (Sellado)';
+        } else if (res === '2') {
+            b.estado = 'Restaurado a Consola';
+        }
+        guardarStorage();
+        renderBandejaAuditoriaBajas();
+    }
+
+    function renderBitacoraPericial() {
+        const tbody = document.getElementById('tbody-bitacora-pericial');
+        const eventos = [];
+        (appState.pacientes || []).forEach(p => {
+            (p.bitacoraAccesos || []).forEach(b => eventos.push({ ...b, folio: p.id }));
+        });
+        if (eventos.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-slate-400">Sin registros en la bitácora pericial aún.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = eventos.slice().reverse().map(e => `
+            <tr class="hover:bg-slate-50">
+                <td class="p-3 font-mono text-slate-500">${e.fecha}</td>
+                <td class="p-3 font-mono font-bold text-slate-800">${e.folio}</td>
+                <td class="p-3"><strong>${e.nombre}</strong> (${e.profesion} • Céd. ${e.cedula})</td>
+                <td class="p-3 text-brand-700 font-semibold">${e.via}</td>
+            </tr>
+        `).join('');
+    }
+
+    function abrirModalAuditores() {
+        renderListaAuditores();
+        document.getElementById('modal-auditores').classList.remove('hidden');
+    }
+
+    function agregarAuditorAutorizado(e) {
+        e.preventDefault();
+        appState.auditoresAutorizados.unshift({
+            id: 'AUD-' + Date.now(),
+            nombre: document.getElementById('aud-nombre').value.trim(),
+            rol: document.getElementById('aud-rol').value.trim(),
+            pin: document.getElementById('aud-pin').value.trim(),
+            activo: true
+        });
+        guardarStorage();
+        e.target.reset();
+        renderListaAuditores();
+    }
+
+    function renderListaAuditores() {
+        const cont = document.getElementById('lista-auditores-dir');
+        const lista = appState.auditoresAutorizados || [];
+        cont.innerHTML = lista.length === 0
+            ? '<p class="py-4 text-center text-slate-400">Sin auditores adicionales registrados.</p>'
+            : lista.map(a => `
+                <div class="py-2.5 flex justify-between items-center">
+                    <div>
+                        <p class="font-bold text-slate-800">${a.nombre}</p>
+                        <p class="text-[11px] text-slate-500">${a.rol} • PIN: <span class="font-mono">••••</span></p>
+                    </div>
+                    <button type="button" onclick="revocarAuditor('${a.id}')" class="text-rose-600 font-bold">Revocar</button>
+                </div>
+            `).join('');
+    }
+
+    function revocarAuditor(id) {
+        appState.auditoresAutorizados = appState.auditoresAutorizados.filter(a => a.id !== id);
+        guardarStorage();
+        renderListaAuditores();
+    }
+
+    function guardarConfigReparto() {
+        appState.configReparto = {
+            enfermero: parseFloat(document.getElementById('cfg-pct-enf').value) || 65,
+            agencia: parseFloat(document.getElementById('cfg-pct-age').value) || 25,
+            colectivo: parseFloat(document.getElementById('cfg-pct-col').value) || 10
+        };
+        guardarStorage();
+        document.querySelectorAll('.pct-enf-lbl').forEach(el => el.innerText = appState.configReparto.enfermero);
+        document.querySelectorAll('.pct-age-lbl').forEach(el => el.innerText = appState.configReparto.agencia);
+        document.querySelectorAll('.pct-col-lbl').forEach(el => el.innerText = appState.configReparto.colectivo);
+        recalcularTotalesRolSemanal();
+    }
+
+    function abrirModalColaborador() {
+        document.getElementById('pers-id').value = '';
+        document.getElementById('pers-lista-cursos').innerHTML = '';
+        document.getElementById('pers-gps-status').innerText = '📍 Sin GPS';
+        document.getElementById('modal-colaborador').classList.remove('hidden');
+    }
+
+    function capturarGpsColaborador() {
+        if (!navigator.geolocation) {
+            alert('Geolocalización no disponible en este dispositivo.');
+            return;
+        }
+        navigator.geolocation.getCurrentPosition(
+            pos => {
+                document.getElementById('pers-lat').value = pos.coords.latitude.toFixed(6);
+                document.getElementById('pers-lon').value = pos.coords.longitude.toFixed(6);
+                document.getElementById('pers-gps-status').innerText = `📍 ${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`;
+            },
+            () => alert('No se pudo obtener ubicación GPS.')
+        );
+    }
+
+    function agregarFilaCurso() {
+        const cont = document.getElementById('pers-lista-cursos');
+        const div = document.createElement('div');
+        div.className = 'flex gap-1.5 items-center curso-row';
+        div.innerHTML = `
+            <input type="text" placeholder="Nombre del curso o diplomado" class="flex-1 p-1.5 border rounded-lg bg-white curso-nombre">
+            <input type="text" placeholder="Año / Horas" class="w-24 p-1.5 border rounded-lg bg-white curso-anio">
+            <button type="button" onclick="this.parentElement.remove()" class="text-rose-600 font-bold px-1.5">✕</button>
+        `;
+        cont.appendChild(div);
+    }
+
+    function guardarColaborador(e) {
+        e.preventDefault();
+        const cursos = [];
+        document.querySelectorAll('.curso-row').forEach(r => {
+            const nom = r.querySelector('.curso-nombre').value.trim();
+            if (nom) cursos.push({ nombre: nom, anio: r.querySelector('.curso-anio').value.trim() });
+        });
+
+        const turnos = [];
+        if (document.getElementById('disp-mat').checked) turnos.push('Matutino');
+        if (document.getElementById('disp-vesp').checked) turnos.push('Vespertino');
+        if (document.getElementById('disp-noc').checked) turnos.push('Nocturno');
+        if (document.getElementById('disp-24').checked) turnos.push('24h');
+        if (document.getElementById('disp-fds').checked) turnos.push('Fines de Semana');
+        if (document.getElementById('disp-proc').checked) turnos.push('Visitas');
+
+        appState.personalPlantilla.unshift({
+            id: 'PER-' + Date.now(),
+            nombre: document.getElementById('pers-nombre').value.trim(),
+            cedula: document.getElementById('pers-cedula').value.trim(),
+            nivel: document.getElementById('pers-nivel').value,
+            correo: document.getElementById('pers-correo').value.trim().toLowerCase(),
+            colectivo: document.getElementById('pers-colectivo').value.trim() || 'Plantilla Central',
+            telefono: document.getElementById('pers-tel').value.trim(),
+            colonia: document.getElementById('pers-colonia').value.trim(),
+            lat: document.getElementById('pers-lat').value,
+            lon: document.getElementById('pers-lon').value,
+            turnos,
+            cursos,
+            certificaciones: {
+                infusion: document.getElementById('pers-cert-infusion').checked,
+                heridas: document.getElementById('pers-cert-heridas').checked,
+                bls: document.getElementById('pers-cert-bls').checked
+            },
+            blindaje: {
+                penales: document.getElementById('pers-check-penales').checked,
+                referencias: document.getElementById('pers-check-referencias').checked,
+                ine: document.getElementById('pers-check-ine').checked
+            },
+            estado: document.getElementById('pers-estado').value,
+            activo: true
+        });
+
+        guardarStorage();
+        e.target.reset();
+        cerrarModal('modal-colaborador');
+        renderPlantillaPersonal();
+    }
+
+    function renderPlantillaPersonal() {
+        const grid = document.getElementById('grid-personal');
+        const lista = appState.personalPlantilla || [];
+        document.getElementById('contador-personal').innerText = `${lista.length} Registrado(s)`;
+
+        if (lista.length === 0) {
+            grid.innerHTML = '<p class="col-span-full text-center text-xs text-slate-400 py-6">Sin colaboradores registrados en plantilla.</p>';
+            return;
+        }
+        grid.innerHTML = lista.map(p => `
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <h4 class="font-extrabold text-slate-900">${p.nombre}</h4>
+                        <p class="font-mono text-[11px] text-slate-500">Céd. ${p.cedula} • ${p.nivel}</p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">${p.estado || 'Disponible'}</span>
+                </div>
+                <p class="font-mono text-[11px] text-brand-700">${p.correo || 'Sin correo'}</p>
+                <p class="text-[11px] text-slate-600"><i class="fa-solid fa-people-group mr-1"></i> ${p.colectivo || 'Central'} • <i class="fa-solid fa-location-dot mr-1"></i> ${p.colonia || 'Xalapa'}</p>
+                <div class="flex flex-wrap gap-1 pt-1">
+                    ${(p.turnos || []).map(t => `<span class="px-2 py-0.5 rounded bg-white border text-[10px]">${t}</span>`).join('')}
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function abrirModalAgrupacion() {
+        document.getElementById('ag-celula-nombre').value = '';
+        document.getElementById('ag-enfoque').value = '';
+        document.getElementById('contenedor-filas-integrantes').innerHTML = '';
+        agregarFilaIntegrante();
+        agregarFilaIntegrante();
+        document.getElementById('modal-agrupacion').classList.remove('hidden');
+    }
+
+    function agregarFilaIntegrante() {
+        const cont = document.getElementById('contenedor-filas-integrantes');
+        const row = document.createElement('div');
+        row.className = 'grid grid-cols-12 gap-1.5 items-center fila-integrante';
+        row.innerHTML = `
+            <input type="text" placeholder="Nombre" class="col-span-4 p-1.5 border rounded-lg bg-white int-nombre" required>
+            <input type="text" placeholder="Cédula" class="col-span-3 p-1.5 border rounded-lg bg-white font-mono int-cedula" required>
+            <input type="text" placeholder="Turno" class="col-span-3 p-1.5 border rounded-lg bg-white int-turno" required>
+            <input type="number" placeholder="$ Neto" class="col-span-2 p-1.5 border rounded-lg bg-white font-mono int-honorario" required>
+        `;
+        cont.appendChild(row);
+    }
+
+    function guardarAgrupacion(e) {
+        e.preventDefault();
+        const integrantes = [];
+        document.querySelectorAll('.fila-integrante').forEach(r => {
+            const nombre = r.querySelector('.int-nombre').value.trim();
+            const cedula = r.querySelector('.int-cedula').value.trim();
+            if (nombre && cedula) {
+                integrantes.push({
+                    nombre,
+                    cedula,
+                    turnoAsignado: r.querySelector('.int-turno').value.trim(),
+                    honorario: parseFloat(r.querySelector('.int-honorario').value) || 0
+                });
+            }
+        });
+        appState.agrupaciones.unshift({
+            id: 'AG-' + Date.now(),
+            nombre: document.getElementById('ag-celula-nombre').value.trim(),
+            enfoque: document.getElementById('ag-enfoque').value.trim(),
+            integrantes
+        });
+        guardarStorage();
+        cerrarModal('modal-agrupacion');
+        renderAgrupacionesDir();
+    }
+
+    function renderAgrupacionesDir() {
+        const grid = document.getElementById('grid-agrupaciones-dir');
+        const lista = appState.agrupaciones || [];
+        if (lista.length === 0) {
+            grid.innerHTML = '<p class="col-span-full text-center text-xs text-slate-400 py-4">Sin agrupaciones configuradas aún.</p>';
+            return;
+        }
+        grid.innerHTML = lista.map(a => `
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+                <div class="flex justify-between items-start border-b pb-2">
+                    <div>
+                        <h4 class="font-extrabold text-slate-900">${a.nombre}</h4>
+                        <p class="text-slate-500">${a.enfoque || 'Cuidados continuos'}</p>
+                    </div>
+                    <button type="button" onclick="eliminarAgrupacion('${a.id}')" class="text-rose-600 font-bold">Eliminar</button>
+                </div>
+                <div class="space-y-1">
+                    ${(a.integrantes || []).map(i => `
+                        <div class="flex justify-between p-1.5 rounded bg-white border">
+                            <span><strong>${i.nombre}</strong> (Céd. ${i.cedula})</span>
+                            <span class="font-mono text-brand-700 font-bold">${i.turnoAsignado} • $${i.honorario}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function eliminarAgrupacion(id) {
+        if (!confirm('¿Eliminar esta agrupación?')) return;
+        appState.agrupaciones = appState.agrupaciones.filter(a => a.id !== id);
+        guardarStorage();
+        renderAgrupacionesDir();
+    }
+
+    function poblarSelectMatching() {
+        const sel = document.getElementById('select-matching-paciente');
+        const pacs = appState.pacientes || [];
+        sel.innerHTML = '<option value="">-- Seleccionar Paciente --</option>' +
+            pacs.map(p => `<option value="${p.id}">${p.nombre} (${p.id})</option>`).join('');
+    }
+
+    function ejecutarStaffMatching() {
+        const id = document.getElementById('select-matching-paciente').value;
+        const boxMatch = document.getElementById('box-matching-resultados');
+        const boxRol = document.getElementById('box-rol-semanal');
+        if (!id) {
+            boxMatch.classList.add('hidden');
+            boxRol.classList.add('hidden');
+            return;
+        }
+        const p = appState.pacientes.find(x => String(x.id) === String(id));
+        if (!p) return;
+
+        boxMatch.classList.remove('hidden');
+        boxRol.classList.remove('hidden');
+        document.getElementById('rol-paciente-nombre').innerText = `${p.nombre} (${p.id})`;
+
+        const tieneDisp = (p.dispositivos || []).length > 0;
+        const tieneHer = (p.heridas || []).length > 0;
+        document.getElementById('matching-paciente-resumen').innerHTML = `
+            <strong>Perfil Clínico:</strong> ${p.dx} • Dispositivos activos: <strong>${(p.dispositivos || []).length}</strong> • Heridas: <strong>${(p.heridas || []).length}</strong>
+        `;
+
+        const candidatos = (appState.personalPlantilla || []).filter(per => per.activo);
+        const grid = document.getElementById('matching-candidatos-grid');
+        grid.innerHTML = candidatos.length === 0
+            ? '<p class="col-span-full text-slate-300">Registra colaboradores en plantilla para ver sugerencias de emparejamiento.</p>'
+            : candidatos.map(c => {
+                let score = 70;
+                if (tieneDisp && c.certificaciones?.infusion) score += 15;
+                if (tieneHer && c.certificaciones?.heridas) score += 15;
+                if (c.nivel === 'especialista') score += 10;
+                score = Math.min(100, score);
+                return `
+                    <div class="p-3 rounded-xl bg-white/10 border border-white/15 space-y-1">
+                        <div class="flex justify-between font-bold">
+                            <span>${c.nombre}</span>
+                            <span class="text-emerald-300 font-mono">${score}% Match</span>
+                        </div>
+                        <p class="text-[11px] text-slate-300">Céd. ${c.cedula} • ${c.colonia || 'Zona base'}</p>
+                    </div>
+                `;
+            }).join('');
+
+        construirMatrizSemanal(p);
+    }
+
+    function construirMatrizSemanal(p) {
+        const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+        const turnos = ['Matutino', 'Vespertino', 'Nocturno'];
+        const opcionesPersonal = '<option value="">-- Sin asignar --</option>' +
+            (appState.personalPlantilla || []).map(per => `<option value="${per.cedula}">${per.nombre} (${per.cedula})</option>`).join('');
+
+        const guardado = p.rolSemanal || {};
+        const tbody = document.getElementById('tbody-rol-semanal');
+        let html = '';
+        dias.forEach(d => {
+            turnos.forEach(t => {
+                const key = `${d}_${t}`;
+                const reg = guardado[key] || { cedula: '', tarifa: 0 };
+                html += `
+                    <tr class="hover:bg-slate-50 fila-rol-turno" data-key="${key}">
+                        <td class="p-2 font-bold">${d}</td>
+                        <td class="p-2">${t}</td>
+                        <td class="p-2"><select class="w-full p-1.5 border rounded bg-white rol-sel-prof">${opcionesPersonal}</select></td>
+                        <td class="p-2 text-right"><input type="number" value="${reg.tarifa || 0}" min="0" step="50" oninput="recalcularTotalesRolSemanal()" class="w-20 p-1 border rounded text-right font-mono rol-inp-tarifa"></td>
+                        <td class="p-2 text-right font-mono text-brand-700 rol-cel-enf">$0.00</td>
+                        <td class="p-2 text-right font-mono rol-cel-age">$0.00</td>
+                        <td class="p-2 text-right font-mono text-emerald-700 rol-cel-col">$0.00</td>
+                    </tr>
+                `;
+            });
+        });
+        tbody.innerHTML = html;
+
+        document.querySelectorAll('.fila-rol-turno').forEach(tr => {
+            const k = tr.dataset.key;
+            if (guardado[k]?.cedula) {
+                tr.querySelector('.rol-sel-prof').value = guardado[k].cedula;
+            }
+        });
+        recalcularTotalesRolSemanal();
+    }
+
+    function recalcularTotalesRolSemanal() {
+        const cfg = appState.configReparto || { enfermero: 65, agencia: 25, colectivo: 10 };
+        let totCot = 0, totEnf = 0, totAge = 0, totCol = 0;
+
+        document.querySelectorAll('.fila-rol-turno').forEach(tr => {
+            const val = parseFloat(tr.querySelector('.rol-inp-tarifa').value) || 0;
+            const enf = val * (cfg.enfermero / 100);
+            const age = val * (cfg.agencia / 100);
+            const col = val * (cfg.colectivo / 100);
+            tr.querySelector('.rol-cel-enf').innerText = `$${enf.toFixed(2)}`;
+            tr.querySelector('.rol-cel-age').innerText = `$${age.toFixed(2)}`;
+            tr.querySelector('.rol-cel-col').innerText = `$${col.toFixed(2)}`;
+            totCot += val;
+            totEnf += enf;
+            totAge += age;
+            totCol += col;
+        });
+
+        document.getElementById('total-rol-cotizado').innerText = `$${totCot.toFixed(2)}`;
+        document.getElementById('total-rol-enfermero').innerText = `$${totEnf.toFixed(2)}`;
+        document.getElementById('total-rol-agencia').innerText = `$${totAge.toFixed(2)}`;
+        document.getElementById('total-rol-colectivo').innerText = `$${totCol.toFixed(2)}`;
+    }
+
+    function guardarRolSemanal() {
+        const id = document.getElementById('select-matching-paciente').value;
+        const p = appState.pacientes.find(x => String(x.id) === String(id));
+        if (!p) return;
+        const rol = {};
+        document.querySelectorAll('.fila-rol-turno').forEach(tr => {
+            rol[tr.dataset.key] = {
+                cedula: tr.querySelector('.rol-sel-prof').value,
+                tarifa: parseFloat(tr.querySelector('.rol-inp-tarifa').value) || 0
+            };
+        });
+        p.rolSemanal = rol;
+        guardarStorage();
+        alert(`✅ Rol semanal guardado para ${p.nombre}.`);
+    }
+
+    function cambiarModoFiltroIndicadores() {
+        const tipo = document.getElementById('ind-filtro-tipo').value;
+        document.getElementById('ind-select-mes').classList.toggle('hidden', tipo !== 'mes');
+        document.getElementById('ind-select-trimestre').classList.toggle('hidden', tipo !== 'trimestre');
+        calcularYRenderizarIndicadores();
+    }
+
+    function calcularYRenderizarIndicadores() {
+        let totNotas = 0, totDisp = 0, totHeridas = 0, retirosComplicados = 0, retirosTotales = 0;
+        const statsPorTipo = {};
+
+        (appState.pacientes || []).forEach(p => {
+            totNotas += (p.bitacora || []).length + (p.notasMedicas || []).length;
+            totHeridas += (p.heridas || []).length;
+            (p.dispositivos || []).forEach(d => {
+                totDisp++;
+                const t = d.tipo || 'Dispositivo Invasivo';
+                if (!statsPorTipo[t]) statsPorTipo[t] = { inst: 0, ret: 0, comp: 0, motivos: {} };
+                statsPorTipo[t].inst++;
+                if (!d.activo) {
+                    statsPorTipo[t].ret++;
+                    retirosTotales++;
+                    const mot = d.motivoRetiro || 'Término';
+                    statsPorTipo[t].motivos[mot] = (statsPorTipo[t].motivos[mot] || 0) + 1;
+                    if (mot.toLowerCase().includes('flebitis') || mot.toLowerCase().includes('infiltración')) {
+                        statsPorTipo[t].comp++;
+                        retirosComplicados++;
+                    }
+                }
+            });
+        });
+
+        document.getElementById('kpi-total-atenciones').innerText = totNotas;
+        document.getElementById('kpi-total-cateteres').innerText = totDisp;
+        document.getElementById('kpi-total-curaciones').innerText = totHeridas;
+        const tasa = retirosTotales > 0 ? Math.round((retirosComplicados / retirosTotales) * 100) : 0;
+        document.getElementById('kpi-tasa-flebitis').innerText = `${tasa}%`;
+
+        const tbody = document.getElementById('ind-tabla-invasivos');
+        const tipos = Object.keys(statsPorTipo);
+        tbody.innerHTML = tipos.length === 0
+            ? '<tr><td colspan="5" class="p-4 text-center text-slate-400">Sin dispositivos invasivos registrados en expedientes.</td></tr>'
+            : tipos.map(t => {
+                const s = statsPorTipo[t];
+                const exito = s.ret > 0 ? Math.round(((s.ret - s.comp) / s.ret) * 100) : 100;
+                const motPrincipal = Object.keys(s.motivos)[0] || 'En curso';
+                return `
+                    <tr>
+                        <td class="p-2.5 font-bold">${t}</td>
+                        <td class="p-2.5 text-center font-mono">${s.inst}</td>
+                        <td class="p-2.5 text-center font-mono">${s.ret}</td>
+                        <td class="p-2.5 text-center font-bold text-emerald-700">${exito}%</td>
+                        <td class="p-2.5 text-slate-600">${motPrincipal}</td>
+                    </tr>
+                `;
+            }).join('');
+    }
+
+    function abrirModalIshikawa() { document.getElementById('modal-ishikawa').classList.remove('hidden'); }
+    function guardarAnalisisIshikawa(e) {
+        e.preventDefault();
+        appState.ishikawa.unshift({
+            id: 'ISH-' + Date.now(),
+            fecha: new Date().toLocaleDateString('es-MX'),
+            problema: document.getElementById('ish-problema').value.trim(),
+            mano: document.getElementById('ish-m-mano').value.trim(),
+            metodo: document.getElementById('ish-m-metodo').value.trim(),
+            material: document.getElementById('ish-m-material').value.trim(),
+            maquina: document.getElementById('ish-m-maquina').value.trim(),
+            ambiente: document.getElementById('ish-m-ambiente').value.trim(),
+            medicion: document.getElementById('ish-m-medicion').value.trim(),
+            causaRaiz: document.getElementById('ish-causa-raiz').value.trim()
+        });
+        guardarStorage();
+        e.target.reset();
+        cerrarModal('modal-ishikawa');
+        renderIshikawaYCAPA();
+    }
+
+    function abrirModalTriageIncidente() { document.getElementById('modal-triage-incidente').classList.remove('hidden'); }
+    function evaluarTriageIncidente() {
+        const alc = document.getElementById('tr-alcance').value;
+        const boxDano = document.getElementById('box-tr-dano');
+        const boxSev = document.getElementById('box-tr-sev');
+        boxDano.classList.toggle('hidden', alc !== 'SI');
+        const dano = document.getElementById('tr-dano').value;
+        boxSev.classList.toggle('hidden', !(alc === 'SI' && dano === 'SI'));
+
+        const tit = document.getElementById('tr-titulo');
+        const desc = document.getElementById('tr-desc');
+        const box = document.getElementById('box-tr-dictamen');
+
+        if (alc === 'NO') {
+            box.className = 'p-4 rounded-xl border bg-emerald-50 border-emerald-300 text-emerald-900 text-center';
+            tit.innerText = '🟢 CUASI-FALLA (Near Miss)';
+            desc.innerText = 'Interceptado antes de alcanzar al paciente. Acción preventiva.';
+        } else if (dano === 'NO') {
+            box.className = 'p-4 rounded-xl border bg-amber-50 border-amber-300 text-amber-900 text-center';
+            tit.innerText = '🟡 INCIDENTE SIN DAÑO';
+            desc.innerText = 'Alcanzó al paciente sin lesión fisiológica. Requiere barrera correctiva.';
+        } else {
+            const sev = document.getElementById('tr-sev').value;
+            box.className = 'p-4 rounded-xl border bg-rose-50 border-rose-300 text-rose-900 text-center';
+            tit.innerText = sev === 'grave' ? '🔴 EVENTO CENTINELA' : '🟠 EVENTO ADVERSO CON DAÑO';
+            desc.innerText = 'Requiere análisis Ishikawa 6M inmediato y Plan CAPA obligatorio.';
+        }
+    }
+
+    function transferirTriageACAPA(e) {
+        e.preventDefault();
+        const clasificacion = document.getElementById('tr-titulo').innerText;
+        cerrarModal('modal-triage-incidente');
+        abrirModalCAPA();
+        document.getElementById('capa-hallazgo').value = `Clasificación Triage OMS/CSG: ${clasificacion} — `;
+    }
+
+    function abrirModalCAPA() { document.getElementById('modal-capa').classList.remove('hidden'); }
+    function guardarCAPA(e) {
+        e.preventDefault();
+        appState.capa.unshift({
+            id: 'CAPA-' + Date.now(),
+            fecha: new Date().toLocaleDateString('es-MX'),
+            tipo: document.getElementById('capa-tipo').value,
+            origen: document.getElementById('capa-origen').value,
+            fechaMeta: document.getElementById('capa-fecha-meta').value,
+            hallazgo: document.getElementById('capa-hallazgo').value.trim(),
+            causa: document.getElementById('capa-causa').value.trim(),
+            plan: document.getElementById('capa-plan').value.trim(),
+            hacer: document.getElementById('capa-hacer').value.trim(),
+            verificar: document.getElementById('capa-verificar').value.trim(),
+            actuar: document.getElementById('capa-actuar').value.trim(),
+            estado: document.getElementById('capa-estado').value
+        });
+        guardarStorage();
+        e.target.reset();
+        cerrarModal('modal-capa');
+        renderIshikawaYCAPA();
+    }
+
+    function renderIshikawaYCAPA() {
+        const contIsh = document.getElementById('lista-ishikawa-calidad');
+        const ishs = appState.ishikawa || [];
+        contIsh.innerHTML = ishs.length === 0
+            ? '<p class="text-slate-400 italic">Sin análisis Ishikawa registrados.</p>'
+            : ishs.map(i => `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                    <div class="flex justify-between font-bold">
+                        <span class="text-rose-700">${i.problema}</span>
+                        <span class="text-slate-400 font-mono">${i.fecha}</span>
+                    </div>
+                    <p class="text-slate-700"><strong>Causa Raíz:</strong> ${i.causaRaiz}</p>
+                </div>
+            `).join('');
+
+        const contCapa = document.getElementById('lista-capa-calidad');
+        const capas = appState.capa || [];
+        contCapa.innerHTML = capas.length === 0
+            ? '<p class="text-slate-400 italic">Sin planes CAPA registrados.</p>'
+            : capas.map(c => `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                    <div class="flex justify-between font-bold">
+                        <span>${c.tipo} • ${c.origen}</span>
+                        <span class="px-2 py-0.5 rounded bg-brand-100 text-brand-800 text-[10px]">${c.estado}</span>
+                    </div>
+                    <p class="text-slate-700"><strong>Hallazgo:</strong> ${c.hallazgo}</p>
+                    <p class="text-slate-600"><strong>Plan (P):</strong> ${c.plan} • Meta: ${c.fechaMeta}</p>
+                </div>
+            `).join('');
+    }
+
+    function cerrarModal(id) { document.getElementById(id).classList.add('hidden'); }
+</script>
+</body>
+</html>

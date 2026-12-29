@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MUVIEL • Cotizador Clínico ARA y Presupuestos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="./muviel-core.js"></script>
+    <script>
+        if (window.MUVIEL_TAILWIND_CONFIG) tailwind.config = window.MUVIEL_TAILWIND_CONFIG;
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .glass-card {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(203, 213, 225, 0.85);
+        }
+        #print-presupuesto-ara {
+            display: none;
+        }
+        @media print {
+            body * { visibility: hidden; }
+            #print-presupuesto-ara, #print-presupuesto-ara * { visibility: visible; }
+            #print-presupuesto-ara {
+                display: block !important;
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white;
+            }
+        }
+    </style>
+</head>
+<body class="bg-clinical-mist text-slate-800 font-sans min-h-screen flex flex-col">
+
+<!-- BARRA SUPERIOR (ANCLA AZUL PETRÓLEO) -->
+<header class="bg-clinical-petrol text-white shadow-md sticky top-0 z-30 border-b border-white/10 no-print">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+        <div class="flex items-center gap-3">
+            <a href="./index.html" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition" title="Volver a Consola">
+                <i class="fa-solid fa-arrow-left"></i>
+            </a>
+            <div>
+                <h1 id="hdr-titulo-presupuestos" class="font-extrabold text-base leading-none tracking-wide">MUVIEL • Presupuestos ARA</h1>
+                <p id="hdr-subtitulo-presupuestos" class="text-[10px] text-brand-100 uppercase tracking-wider mt-0.5">Valoración de Carga Logística y Cotización Transparente</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+            <span id="badge-cloud-sync" class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block" title="Estado de sincronización"></span>
+            <span id="hdr-prof-badge" class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/10 font-semibold">---</span>
+            <a href="./index.html" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold transition">
+                Consola Clínica
+            </a>
+        </div>
+    </div>
+</header>
+
+<main class="max-w-7xl mx-auto w-full p-4 sm:p-6 flex-grow space-y-6 no-print">
+
+    <!-- SECCIÓN 1: BITÁCORA COMERCIAL MUVIEL (EXCLUSIVO DIRECCIÓN) -->
+    <section id="sec-bitacora-institucional" class="hidden space-y-4">
+        <div class="bg-clinical-petrol text-white p-5 rounded-2xl shadow-sm flex flex-wrap justify-between items-center gap-4">
+            <div>
+                <span class="text-[10px] font-bold uppercase tracking-widest text-amber-300">Embudo Comercial Privado • Dirección General</span>
+                <h2 class="text-xl font-black mt-0.5">Bitácora de Cotizaciones MUVIEL y Despacho Operativo</h2>
+                <p class="text-xs text-slate-300">Analiza solicitudes entrantes, elabora el presupuesto formal ARA y despacha propuestas aceptadas.</p>
+            </div>
+            <button type="button" onclick="abrirCotizadorARA('institucional')" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs shadow flex items-center gap-2">
+                <i class="fa-solid fa-calculator"></i> + Nueva Cotización MUVIEL
+            </button>
+        </div>
+
+        <div class="glass-card rounded-2xl shadow-xs overflow-hidden">
+            <div class="p-4 border-b border-slate-200 flex justify-between items-center">
+                <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-file-invoice-dollar text-brand-600"></i> Solicitudes y Cotizaciones Institucionales
+                </h3>
+                <span id="cnt-cotizaciones-inst" class="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-600">0 registros</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead class="bg-slate-100 text-slate-600 uppercase text-[10px] font-bold">
+                        <tr>
+                            <th class="p-3">Folio / Fecha</th>
+                            <th class="p-3">Prospecto / Contacto</th>
+                            <th class="p-3">Servicio y Zona</th>
+                            <th class="p-3 text-right">Total Presupuestado</th>
+                            <th class="p-3 text-center">Estatus y Flujo</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-cotizaciones-inst" class="divide-y divide-slate-200/70"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECCIÓN 2: MIS PRESUPUESTOS PRIVADOS (AISLADO POR UID PROFESIONAL) -->
+    <section id="sec-presupuestos-privados" class="space-y-4">
+        <div class="bg-clinical-petrol text-white p-5 rounded-2xl shadow-sm flex flex-wrap justify-between items-center gap-4">
+            <div>
+                <span class="text-[10px] font-bold uppercase tracking-widest text-brand-100">Práctica Profesional Independiente</span>
+                <h2 class="text-xl font-black mt-0.5">Mis Presupuestos Privados (Calculadora ARA)</h2>
+                <p class="text-xs text-slate-300">Genera presupuestos formales con protocolos ARA, carga logística e impresión PDF para tus pacientes particulares.</p>
+            </div>
+            <button type="button" onclick="abrirCotizadorARA('privado')" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs shadow flex items-center gap-2">
+                <i class="fa-solid fa-plus"></i> + Crear Presupuesto Propio
+            </button>
+        </div>
+
+        <div class="glass-card rounded-2xl shadow-xs overflow-hidden">
+            <div class="p-4 border-b border-slate-200 flex justify-between items-center">
+                <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-folder-closed text-brand-600"></i> Historial Privado de Presupuestos
+                </h3>
+                <span id="cnt-presupuestos-priv" class="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-600">0 guardados</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead class="bg-slate-100 text-slate-600 uppercase text-[10px] font-bold">
+                        <tr>
+                            <th class="p-3">Folio / Fecha</th>
+                            <th class="p-3">Paciente / Familiar</th>
+                            <th class="p-3">Plan y Zona</th>
+                            <th class="p-3 text-right">Monto Total</th>
+                            <th class="p-3 text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-presupuestos-priv" class="divide-y divide-slate-200/70"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECCIÓN 3: CALCULADORA INTEGRAL ARA / MUVIEL (DESPLEGABLE) -->
+    <section id="panel-cotizador-ara" class="hidden glass-card rounded-2xl shadow-md overflow-hidden border border-brand-500/40 text-xs sm:text-sm">
+        <div class="bg-clinical-petrol text-white p-4 flex justify-between items-center">
+            <div>
+                <span id="ara-modo-badge" class="text-[10px] font-bold uppercase tracking-widest text-brand-100">MODO: PRESUPUESTO PRIVADO</span>
+                <h3 class="font-bold flex items-center gap-2 text-sm sm:text-base">
+                    <i class="fa-solid fa-calculator text-brand-500"></i> Valoración de Carga Logística, Complejidad Clínica y Cotización ARA
+                </h3>
+            </div>
+            <button type="button" onclick="cerrarCotizadorARA()" class="text-slate-300 hover:text-white text-xl font-bold p-1">✕</button>
+        </div>
+
+        <div class="p-4 sm:p-6 space-y-5">
+            <input type="hidden" id="ara-destino-tipo" value="privado">
+            <input type="hidden" id="ara-edit-id" value="">
+
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                <h4 class="font-bold text-slate-800 border-b pb-2 flex items-center gap-2 text-xs sm:text-sm">
+                    <i class="fa-solid fa-file-invoice-dollar text-brand-600"></i> 1. Identificación del Solicitante y Respaldo Fiscal / Bancario
+                </h4>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Nombre del Prospecto / Paciente / Familiar *</label>
+                        <input type="text" id="cot-prospecto-libre" required placeholder="Ej. Roberto Torres (Familiar)" class="w-full p-2 border border-slate-300 rounded-xl bg-white font-medium">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Teléfono / WhatsApp de Contacto</label>
+                        <input type="tel" id="cot-prospecto-tel" placeholder="Ej. 2281234567" class="w-full p-2 border border-slate-300 rounded-xl bg-white font-mono">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="font-semibold text-slate-700 block mb-1">Profesional / Emisor *</label>
+                        <input type="text" id="cot-prof-nombre" class="w-full p-2 border rounded-xl bg-slate-100" readonly>
+                    </div>
+                    <div>
+                        <label class="font-semibold text-slate-700 block mb-1">Cédula Profesional *</label>
+                        <input type="text" id="cot-prof-cedula" class="w-full p-2 border rounded-xl bg-slate-100 font-mono" readonly>
+                    </div>
+                    <div>
+                        <label class="font-semibold text-brand-700 block mb-1">RFC con Homoclave *</label>
+                        <input type="text" id="cot-prof-rfc" placeholder="Ej. MUCR880520XXX" class="w-full p-2 border border-brand-300 rounded-xl bg-white font-mono font-bold uppercase">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="font-semibold text-slate-700 block mb-1">Institución Bancaria</label>
+                        <input type="text" id="cot-bank-banco" placeholder="Ej. BBVA / Santander" class="w-full p-2 border rounded-xl bg-white">
+                    </div>
+                    <div>
+                        <label class="font-semibold text-slate-700 block mb-1">Titular de Cuenta</label>
+                        <input type="text" id="cot-bank-titular" placeholder="Nombre del titular" class="w-full p-2 border rounded-xl bg-white">
+                    </div>
+                    <div>
+                        <label class="font-semibold text-slate-700 block mb-1">CLABE Interbancaria (18 dígitos)</label>
+                        <input type="text" id="cot-bank-clabe" placeholder="012180000000000000" class="w-full p-2 border rounded-xl bg-white font-mono">
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-4">
+                <h4 class="font-bold text-slate-800 border-b pb-2 flex items-center gap-2 text-xs sm:text-sm">
+                    <i class="fa-solid fa-list-check text-brand-600"></i> 2. Protocolos e Intervenciones de Enfermería (Estándar ARA)
+                </h4>
+
+                <div class="bg-brand-50/50 p-3.5 rounded-xl border border-brand-200 space-y-2">
+                    <label class="font-bold text-brand-900 block text-xs">Paso 1. Seleccionar Estándar de Atención (Protocolo ARA)</label>
+                    <select id="protocolo-selector-ara" onchange="activarProtocoloARA()" class="w-full p-2 border rounded-xl bg-white font-semibold text-xs">
+                        <option value="">-- Seleccionar Protocolo --</option>
+                        <option value="01">01 - Insuficiencia Respiratoria</option>
+                        <option value="02">02 - Inestabilidad Hemodinámica</option>
+                        <option value="03">03 - Integridad Cutánea / Manejo de Heridas</option>
+                        <option value="04">04 - Descontrol Glucémico / Metabólico</option>
+                        <option value="05">05 - Alteración del Confort (Dolor)</option>
+                        <option value="06">06 - Prevención y Control de Infecciones</option>
+                        <option value="07">07 - Déficit de Autocuidado Funcional</option>
+                        <option value="08">08 - Alteración Emocional / Ansiedad</option>
+                        <option value="09">09 - Desequilibrio Hídrico y Electrolítico</option>
+                        <option value="10">10 - Protocolo de Seguridad (Caídas)</option>
+                    </select>
+                    <div id="sugerencias-intervenciones-ara" class="hidden pt-1">
+                        <p class="text-[11px] font-bold text-brand-900 mb-1">Intervenciones sugeridas (Toca para añadir al plan):</p>
+                        <div id="tags-sugerencias-ara" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+                </div>
+
+                <div class="relative">
+                    <label class="font-semibold text-slate-700 block mb-1">Paso 2. Buscador Manual de Intervenciones Clínicas</label>
+                    <input type="text" id="buscador-ara-input" oninput="filtrarIntervencionesARA()" placeholder="Escribe para buscar (ej. 'herida', 'oxígeno', 'catéter', 'baño')..." class="w-full p-2 border rounded-xl bg-white">
+                    <div id="resultados-busqueda-ara" class="hidden max-h-40 overflow-y-auto bg-white border rounded-b-xl shadow-md mt-1 divide-y"></div>
+                </div>
+
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="font-bold text-slate-800">📋 Plan de Cuidados Seleccionado:</label>
+                        <button type="button" onclick="limpiarPlanARA()" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold rounded-lg text-xs">Limpiar Lista</button>
+                    </div>
+                    <div id="lista-plan-activo-ara" class="min-h-[48px] p-3 bg-white border border-slate-200 rounded-xl text-xs space-y-1.5">
+                        <em class="text-slate-400">Ninguna intervención seleccionada aún...</em>
+                    </div>
+                </div>
+
+                <div class="bg-white p-3.5 rounded-xl border border-slate-200 border-l-4 border-l-brand-600 space-y-1.5">
+                    <label class="font-bold text-slate-800 block flex flex-wrap justify-between items-center text-xs">
+                        <span>⏱️ Carga Logística del Turno (Estimación en Piso)</span>
+                        <span class="text-[10px] text-slate-500 font-normal">Base: 360 min efectivos por guardia de 8h</span>
+                    </label>
+                    <div class="w-full bg-slate-200 rounded-full h-4 overflow-hidden">
+                        <div id="barra-carga-ara" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%;"></div>
+                    </div>
+                    <div class="flex justify-between text-[11px] font-bold text-slate-600 pt-0.5">
+                        <span id="texto-tiempo-ocupado-ara">Ocupado: 0 min</span>
+                        <span id="texto-tiempo-libre-ara">Remanente (Vigilancia): 360 min</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-4">
+                <div class="flex flex-wrap justify-between items-center border-b pb-2 gap-2">
+                    <h4 class="font-bold text-slate-800 flex items-center gap-2 text-xs sm:text-sm">
+                        <i class="fa-solid fa-calendar-check text-brand-600"></i> 3. Modalidad de Servicio y Tabulador Financiero
+                    </h4>
+                    <div class="flex items-center gap-1 bg-slate-200 p-1 rounded-xl text-xs">
+                        <label class="cursor-pointer px-3 py-1 rounded-lg font-bold transition has-[:checked]:bg-brand-600 has-[:checked]:text-white text-slate-700">
+                            <input type="radio" name="cot-modo-servicio" value="guardias" checked onchange="cambiarModoCotizadorARA()" class="hidden">
+                            🗓️ Guardias (Turnos)
+                        </label>
+                        <label class="cursor-pointer px-3 py-1 rounded-lg font-bold transition has-[:checked]:bg-slate-800 has-[:checked]:text-white text-slate-700">
+                            <input type="radio" name="cot-modo-servicio" value="procedimiento" onchange="cambiarModoCotizadorARA()" class="hidden">
+                            🩺 Procedimiento (Evento)
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-brand-50/50 p-3 rounded-xl border border-brand-200">
+                    <div class="sm:col-span-2">
+                        <label class="font-semibold text-brand-950 block mb-1 text-xs">Zona de Traslado y Cobertura Domiciliaria *</label>
+                        <select id="cot-zona-traslado" onchange="cambiarZonaTrasladoARA()" class="w-full p-2 border border-brand-300 rounded-xl text-xs bg-white font-medium">
+                            <option value="0" data-nombre="Zona Urbana (< 5 km)">🟢 Zona Urbana (Radio base &lt; 5 km) - $0 extra</option>
+                            <option value="150" data-nombre="Zona Conurbada / Periferia (5 - 15 km)">🟡 Zona Conurbada / Periferia (5 - 15 km) - +$150 MXN</option>
+                            <option value="300" data-nombre="Zona Foránea / Rural (> 15 km)">🔴 Zona Foránea / Rural (&gt; 15 km) - +$300 MXN</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="font-semibold text-brand-950 block mb-1 text-xs">Costo Traslado ($ MXN)</label>
+                        <input type="number" id="cot-costo-traslado" value="0" class="w-full p-2 border border-brand-300 rounded-xl text-xs bg-white font-bold text-right font-mono">
+                    </div>
+                </div>
+
+                <div id="cot-panel-guardias" class="space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="font-semibold text-slate-700 block mb-1 text-xs">Tarifa Base / Hora ($ MXN) *</label>
+                            <input type="number" id="tarifa-hora-ara" value="50" oninput="sincronizarTarifaDesdeHora()" class="w-full p-2 border rounded-xl text-xs font-bold bg-white font-mono">
+                        </div>
+                        <div>
+                            <label class="font-semibold text-slate-700 block mb-1 text-xs">Base Guardia 12h ($ MXN)</label>
+                            <input type="number" id="tarifa-base-ara" value="600" oninput="sincronizarTarifaDesde12h()" class="w-full p-2 border rounded-xl text-xs font-bold bg-white font-mono">
+                        </div>
+                        <div>
+                            <label class="font-semibold text-slate-700 block mb-1 text-xs">Insumos Fijos Paquete ($ MXN)</label>
+                            <input type="number" id="tarifa-extra-ara" value="0" class="w-full p-2 border rounded-xl text-xs font-bold bg-white font-mono">
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-center border-collapse text-xs bg-white">
+                            <thead>
+                                <tr class="bg-clinical-petrol text-white text-[11px]">
+                                    <th class="p-2 border border-slate-700 text-left">Turno / Esquema</th>
+                                    <th class="p-2 border border-slate-700">Lun</th>
+                                    <th class="p-2 border border-slate-700">Mar</th>
+                                    <th class="p-2 border border-slate-700">Mié</th>
+                                    <th class="p-2 border border-slate-700">Jue</th>
+                                    <th class="p-2 border border-slate-700">Vie</th>
+                                    <th class="p-2 border border-slate-700">Sáb</th>
+                                    <th class="p-2 border border-slate-700">Dom</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-matriz-turnos-ara"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="panel-modo-procedimiento" class="hidden space-y-3 bg-white p-4 rounded-xl border border-slate-200">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="sm:col-span-2">
+                            <label class="font-semibold text-slate-700 block mb-1 text-xs">Procedimiento Clínico Especializado *</label>
+                            <select id="cot-proc-selector" onchange="seleccionarProcedimientoARA()" class="w-full p-2 border rounded-xl bg-white font-semibold text-xs"></select>
+                        </div>
+                        <div>
+                            <label class="font-semibold text-slate-700 block mb-1 text-xs">Honorario Clínico ($ MXN)</label>
+                            <input type="number" id="cot-proc-honorario" value="650" oninput="recalcularInsumosARA()" class="w-full p-2 border rounded-xl bg-white font-bold text-xs font-mono">
+                        </div>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs space-y-1">
+                        <p class="font-bold text-slate-800">Alcance y Fundamento Clínico:</p>
+                        <p id="cot-proc-fundamento" class="text-[11px] text-slate-600"></p>
+                    </div>
+                    <div class="space-y-2">
+                        <p class="font-bold text-slate-800 text-xs">Kit de Insumos Requeridos (Desmarca si la familia ya cuenta con el material):</p>
+                        <div id="cot-contenedor-kit-insumos" class="space-y-1.5"></div>
+                    </div>
+                    <div class="space-y-2 pt-2 border-t">
+                        <div class="flex justify-between items-center">
+                            <p class="font-bold text-slate-800 text-xs">Insumos Adicionales</p>
+                            <button type="button" onclick="agregarInsumoExtraARA()" class="px-2.5 py-1 bg-slate-800 text-white rounded-lg text-[10px] font-bold">+ Agregar Extra</button>
+                        </div>
+                        <div id="cot-contenedor-insumos-extras" class="space-y-1.5"></div>
+                    </div>
+                    <div class="flex justify-between items-center bg-slate-100 p-2.5 rounded-xl font-bold text-xs">
+                        <span>Subtotal Insumos Clínicos:</span>
+                        <span id="subtotal-insumos-txt" class="font-mono text-brand-700">$0.00</span>
+                    </div>
+                </div>
+
+                <button type="button" onclick="procesarDictamenCotizadorARA()" class="w-full py-3 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-xl text-xs shadow transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-calculator"></i> Procesar Dictamen Clínico y Calcular Presupuesto
+                </button>
+            </div>
+
+            <div id="resultados-cotizacion-ara" class="hidden border-t border-dashed pt-4 space-y-4">
+                <div id="banner-semaforo-ara" class="p-4 rounded-xl text-center text-white space-y-1 bg-emerald-700">
+                    <h3 id="res-title-ara" class="text-base font-extrabold uppercase">ZONA VERDE • ESTABLE</h3>
+                    <p id="res-desc-ara" class="text-xs opacity-90">---</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-1.5 text-xs">
+                        <h4 class="font-bold text-slate-800 border-b pb-1">Asignación Clínica de Recursos</h4>
+                        <p><strong>Coeficiente Clínico (Cc):</strong> <span id="res-cc-ara" class="font-bold text-brand-700">1.0</span></p>
+                        <p><strong>Perfil Exigido (NOM-019):</strong> <span id="res-pp-ara">--</span></p>
+                        <p><strong>Carga Logística:</strong> <span id="res-carga-txt-ara" class="font-bold">--</span></p>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl space-y-1.5 text-center">
+                        <h4 class="font-bold text-slate-800 border-b pb-1 text-xs">Total Presupuestado</h4>
+                        <div class="text-2xl font-black text-brand-700 font-mono my-1" id="res-precio-ara">$0.00 MXN</div>
+                        <div class="text-xs text-slate-600 text-left space-y-1" id="res-desglose-ara"></div>
+                    </div>
+                </div>
+                <div class="flex flex-wrap justify-end gap-2 pt-2">
+                    <button type="button" onclick="imprimirCotizacionARA()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl text-xs flex items-center gap-2">
+                        <i class="fa-solid fa-print"></i> Imprimir / Guardar PDF
+                    </button>
+                    <button type="button" onclick="guardarCotizacionCalculada()" class="px-5 py-2.5 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-xl text-xs shadow flex items-center gap-2">
+                        <i class="fa-solid fa-floppy-disk"></i> Guardar en Bitácora
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- MODAL DESPACHAR PROPUESTA DE GUARDIA (EXCLUSIVO DIRECCIÓN) -->
+<div id="modal-despachar-guardia" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden text-xs">
+        <div class="bg-clinical-petrol text-white px-5 py-4 flex justify-between items-center">
+            <div>
+                <span id="dg-folio-lbl" class="text-[10px] font-mono text-amber-300">COT-0000</span>
+                <h3 class="font-bold text-sm">Despachar Propuesta a Personal o Agrupación</h3>
+            </div>
+            <button type="button" onclick="document.getElementById('modal-despachar-guardia').classList.add('hidden')" class="text-slate-300 hover:text-white">✕</button>
+        </div>
+        <form onsubmit="confirmarDespachoGuardia(event)" class="p-5 space-y-3.5">
+            <input type="hidden" id="dg-cot-id">
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+                <label class="font-bold text-slate-800 block">1. Datos del Paciente para Apertura de Expediente *</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <input type="text" id="dg-pac-nombre" required placeholder="Nombre del Paciente" class="col-span-2 p-2 border rounded-xl bg-white">
+                    <input type="number" id="dg-pac-edad" required placeholder="Edad" class="p-2 border rounded-xl bg-white">
+                </div>
+                <input type="text" id="dg-pac-dx" required placeholder="Diagnóstico médico base" class="w-full p-2 border rounded-xl bg-white">
+            </div>
+
+            <div>
+                <label class="font-bold text-slate-800 block mb-1">2. Tipo de Asignación *</label>
+                <select id="dg-tipo-destino" onchange="toggleDestinoDespacho()" class="w-full p-2 border rounded-xl bg-white font-bold">
+                    <option value="individual">Profesional Individual (Turno / Procedimiento)</option>
+                    <option value="agrupacion">Agrupación Establecida (Célula Cuidados Continuos)</option>
+                </select>
+            </div>
+
+            <div id="dg-box-ind" class="grid grid-cols-2 gap-3 bg-brand-50/50 p-3 rounded-xl border border-brand-200">
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">Cédula Profesional *</label>
+                    <input type="text" id="dg-prof-cedula" placeholder="Ej. 1234" class="w-full p-2 border rounded-xl bg-white font-mono">
+                </div>
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">Honorario Neto ($) *</label>
+                    <input type="number" id="dg-honorario" value="450" class="w-full p-2 border rounded-xl bg-white font-mono font-bold">
+                </div>
+            </div>
+
+            <div id="dg-box-agr" class="hidden space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <label class="font-bold text-slate-800 block">Seleccionar Agrupación Clínica *</label>
+                <select id="dg-select-agrupacion" class="w-full p-2 border rounded-xl bg-white font-semibold"></select>
+                <p class="text-[11px] text-slate-500">Cada integrante recibirá su propuesta individual para confirmar su turno.</p>
+            </div>
+
+            <div>
+                <label class="font-bold text-slate-700 block mb-1">Esquema / Horario de Cobertura *</label>
+                <input type="text" id="dg-turno" required placeholder="Ej. Lunes a Viernes • Guardia Nocturna 12h" class="w-full p-2 border rounded-xl">
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2 border-t">
+                <button type="button" onclick="document.getElementById('modal-despachar-guardia').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 font-semibold">Cancelar</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-brand-600 text-white font-bold">Enviar Propuesta y Crear Expediente</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- FORMATO FORMAL DE IMPRESIÓN / PDF (#print-presupuesto-ara) -->
+<div id="print-presupuesto-ara" class="font-sans p-6 bg-white text-slate-900 text-[8pt] leading-tight">
+    <div class="bg-clinical-petrol text-white p-3.5 rounded-t-xl flex justify-between items-start mb-3">
+        <div>
+            <p id="pdf-header-marca" class="text-[7.5pt] text-brand-100 uppercase tracking-widest font-bold">MUVIEL • CUIDADOS DE ENFERMERÍA ESPECIALIZADA</p>
+            <h1 class="text-lg font-black tracking-wide text-white uppercase">PRESUPUESTO FORMAL DE SERVICIOS</h1>
+            <p class="text-[7.5pt] text-slate-300">VALORACIÓN INTEGRAL DE CARGA CLÍNICA Y LOGÍSTICA (ESTÁNDAR ARA)</p>
+        </div>
+        <div class="text-right text-[7.5pt] space-y-0.5">
+            <p><strong>FOLIO:</strong> <span id="pdf-folio" class="text-brand-100 font-bold font-mono">MUVIEL-PRE-2026</span></p>
+            <p><strong>FECHA:</strong> <span id="pdf-fecha">--/--/----</span> | <strong>VIGENCIA:</strong> 15 días</p>
+            <div class="mt-0.5 bg-brand-600 text-white px-2 py-0.5 rounded text-[8pt] font-black inline-block">
+                TOTAL COTIZADO: <span id="pdf-header-total">$0.00 MXN</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="mb-3 space-y-1.5">
+        <h3 class="font-bold text-slate-900 border-b border-slate-300 pb-0.5 text-[8pt] uppercase">■ 1. DATOS DEL SOLICITANTE Y PERFIL DE ATENCIÓN</h3>
+        <div class="grid grid-cols-2 gap-2 bg-slate-50 p-2 rounded border border-slate-200 text-[7.5pt]">
+            <div>
+                <p><strong>SOLICITANTE / PACIENTE:</strong> <span id="pdf-pac-nombre" class="font-bold">--</span></p>
+                <p><strong>ZONA DE COBERTURA:</strong> <span id="pdf-pac-zona">--</span></p>
+            </div>
+            <div>
+                <p><strong>PERFIL REQUERIDO (NOM-019):</strong> <span id="pdf-pac-perfil" class="font-semibold">--</span></p>
+                <p><strong>CARGA LOGÍSTICA ESTIMADA:</strong> <span id="pdf-carga-minutos" class="font-bold">0 min / turno</span></p>
+            </div>
+        </div>
+        <div id="pdf-banner-dictamen" class="p-1.5 rounded border text-[7pt] bg-emerald-50 text-emerald-900 border-emerald-300">
+            <span id="pdf-dictamen-titulo" class="font-bold block uppercase">DICTAMEN CLÍNICO: ZONA VERDE</span>
+            <span id="pdf-dictamen-desc" class="block opacity-90">--</span>
+        </div>
+    </div>
+
+    <div class="mb-3 space-y-1">
+        <h3 class="font-bold text-slate-900 border-b border-slate-300 pb-0.5 text-[8pt] uppercase">■ 2. PLAN ACTIVO DE INTERVENCIONES ESPECIALIZADAS</h3>
+        <div id="pdf-lista-intervenciones" class="bg-slate-50 p-2 rounded border border-slate-200 space-y-0.5 text-[7pt]"></div>
+    </div>
+
+    <div class="mb-3 space-y-1">
+        <h3 class="font-bold text-slate-900 border-b border-slate-300 pb-0.5 text-[8pt] uppercase">■ 3. TABULADOR FINANCIERO Y DESGLOSE</h3>
+        <table class="w-full text-left border-collapse border border-slate-300 text-[7.5pt]">
+            <thead class="bg-clinical-petrol text-white font-bold text-[7pt] uppercase">
+                <tr>
+                    <th class="p-1.5 border border-slate-700">CONCEPTO / SERVICIO ESPECIALIZADO</th>
+                    <th class="p-1.5 border border-slate-700 text-center w-24">CANTIDAD</th>
+                    <th class="p-1.5 border border-slate-700 text-right w-28">IMPORTE SUBTOTAL</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+                <tr>
+                    <td class="p-1.5 border-r border-slate-200">
+                        <strong id="pdf-concepto-principal-titulo">Servicio de Enfermería Especializada</strong>
+                        <p id="pdf-desglose-turnos-txt" class="text-[6.5pt] text-slate-500">--</p>
+                    </td>
+                    <td id="pdf-cant-guardias" class="p-1.5 border-r border-slate-200 text-center font-bold">--</td>
+                    <td id="pdf-sub-guardias" class="p-1.5 text-right font-mono font-bold">$0.00 MXN</td>
+                </tr>
+                <tr>
+                    <td class="p-1.5 border-r border-slate-200">
+                        <strong>Insumos Clínicos, Material de Consumo y Traslado</strong>
+                        <p id="pdf-insumos-detalle-txt" class="text-[6.5pt] text-slate-500">Material estéril y logística domiciliaria</p>
+                    </td>
+                    <td id="pdf-cant-extras" class="p-1.5 border-r border-slate-200 text-center font-bold">1 paquete</td>
+                    <td id="pdf-sub-extras" class="p-1.5 text-right font-mono font-bold">$0.00 MXN</td>
+                </tr>
+                <tr class="bg-slate-50">
+                    <td class="p-1.5 border-r border-slate-200">
+                        <strong>Ajuste por Coeficiente Clínico de Complejidad ($C_c$)</strong>
+                        <p id="pdf-cc-factor-txt" class="text-[6.5pt] text-slate-500">Factor Cc = 1.0</p>
+                    </td>
+                    <td class="p-1.5 border-r border-slate-200 text-center font-bold">Aplicado</td>
+                    <td id="pdf-sub-cc" class="p-1.5 text-right font-mono font-bold">$0.00 MXN</td>
+                </tr>
+            </tbody>
+        </table>
+        <div class="bg-clinical-petrol text-white p-2 rounded flex justify-between items-center text-[8.5pt] font-bold mt-1">
+            <span>MONTO TOTAL PRESUPUESTADO:</span>
+            <span id="pdf-monto-total-bar" class="text-[10pt] font-black font-mono text-brand-100">$0.00 MXN</span>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2 mb-3 text-[7pt]">
+        <div class="bg-slate-50 p-2 rounded border border-slate-200 space-y-0.5">
+            <strong class="block text-slate-800 border-b pb-0.5 font-bold uppercase">Condiciones Operativas:</strong>
+            <p>• <strong>Forma de Pago:</strong> 50% anticipo al iniciar y 50% al concluir el esquema.</p>
+            <p>• <strong>Calidad:</strong> Personal titulado con cédula profesional verificada (NOM-019).</p>
+            <p>• <strong>Vigencia:</strong> 15 días naturales a partir de su emisión.</p>
+        </div>
+        <div class="bg-slate-50 p-2 rounded border border-slate-200 space-y-0.5">
+            <strong class="block text-slate-800 border-b pb-0.5 font-bold uppercase">Datos Bancarios y Fiscales:</strong>
+            <p>• <strong>Banco:</strong> <span id="pdf-bank-banco" class="font-semibold">--</span></p>
+            <p>• <strong>Titular:</strong> <span id="pdf-bank-titular" class="font-semibold">--</span></p>
+            <p>• <strong>CLABE:</strong> <span id="pdf-bank-clabe" class="font-mono font-bold">--</span></p>
+            <p>• <strong>RFC Emisor:</strong> <span id="pdf-prof-rfc-txt" class="font-mono font-bold">--</span></p>
+        </div>
+    </div>
+
+    <div class="mt-6 grid grid-cols-2 gap-8 text-center text-[7pt] pt-2">
+        <div class="border-t border-slate-400 pt-1">
+            <p id="pdf-firmante-prof-nombre" class="font-bold text-slate-800">--</p>
+            <p id="pdf-firmante-prof-ced" class="text-slate-500">Cédula Profesional</p>
+        </div>
+        <div class="border-t border-slate-400 pt-1">
+            <p class="font-bold text-slate-800">Firma de Conformidad / Familiar o Paciente</p>
+            <p class="text-slate-500">Nombre y Fecha de Aceptación</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    const SESION_BACKUP_KEY = 'muviel_sesion_backup';
+
+    const CATALOGO_INTERVENCIONES_ARA = [
+        { id: 'INT-01', prot: '01', nombre: 'Oxigenoterapia y monitoreo continuo SpO2', min: 35, cc: 1.15 },
+        { id: 'INT-02', prot: '01', nombre: 'Fisioterapia pulmonar, nebulizaciones y aspiración secreciones', min: 45, cc: 1.25 },
+        { id: 'INT-03', prot: '02', nombre: 'Monitoreo hemodinámico estricto y balance hídrico horario', min: 40, cc: 1.20 },
+        { id: 'INT-04', prot: '02', nombre: 'Manejo de bomba de infusión continua / aminas / soluciones IV', min: 50, cc: 1.30 },
+        { id: 'INT-05', prot: '03', nombre: 'Curación avanzada de herida / UPP con escala PUSH', min: 50, cc: 1.20 },
+        { id: 'INT-06', prot: '03', nombre: 'Cambio postural programado c/2h y protección cutánea', min: 30, cc: 1.05 },
+        { id: 'INT-07', prot: '04', nombre: 'Control glucémico capilar y esquema de insulina subcutánea', min: 25, cc: 1.10 },
+        { id: 'INT-08', prot: '05', nombre: 'Valoración ALICIA/EVA y analgesia parenteral', min: 30, cc: 1.10 },
+        { id: 'INT-09', prot: '06', nombre: 'Instalación/mantenimiento acceso vascular (NOM-022) y antibiótico IV', min: 45, cc: 1.15 },
+        { id: 'INT-10', prot: '06', nombre: 'Cuidado y permeabilización de sonda vesical (Foley) / estoma', min: 35, cc: 1.15 },
+        { id: 'INT-11', prot: '07', nombre: 'Baño de esponja asistido, higiene integral y confort en cama', min: 45, cc: 1.00 },
+        { id: 'INT-12', prot: '07', nombre: 'Alimentación asistida / nutrición enteral por sonda nasogástrica', min: 35, cc: 1.10 },
+        { id: 'INT-13', prot: '08', nombre: 'Contención emocional, orientación familiar y acompañamiento', min: 25, cc: 1.00 },
+        { id: 'INT-14', prot: '09', nombre: 'Control estricto de ingresos/egresos y vigilancia renal (KDIGO)', min: 30, cc: 1.15 },
+        { id: 'INT-15', prot: '10', nombre: 'Prevención de caídas (Escala Downton) y asistencia en deambulación', min: 25, cc: 1.00 }
+    ];
+
+    const CATALOGO_PROCEDIMIENTOS_ARA = [
+        {
+            id: 'PROC-IV',
+            nombre: 'Instalación de Acceso Vascular Periférico + Administración IV (NOM-022)',
+            honorario: 550,
+            fundamento: 'Punción venosa aséptica con clorhexidina 2%, fijación con apósito transparente semipermeable estéril, purgado de línea y vigilancia de permeabilidad.',
+            insumos: [
+                { nombre: 'Catéter venoso periférico (Punzo 20G/22G)', costo: 45 },
+                { nombre: 'Apósito transparente estéril (Tegaderm)', costo: 55 },
+                { nombre: 'Equipo de venoclisis normogotero + extensión', costo: 40 },
+                { nombre: 'Solución fisiológica 0.9% 250 mL + gasas/antiséptico', costo: 65 }
+            ]
+        },
+        {
+            id: 'PROC-HERIDA',
+            nombre: 'Curación Avanzada de Herida / Úlcera por Presión (Escala PUSH)',
+            honorario: 650,
+            fundamento: 'Valoración tisular bajo escala PUSH, irrigación estéril, desbridamiento selectivo y aplicación de cubierta primaria en ambiente húmedo.',
+            insumos: [
+                { nombre: 'Equipo de curación estéril desechable + guantes estériles', costo: 85 },
+                { nombre: 'Solución antiséptica / Microdacyn o Clorhexidina', costo: 110 },
+                { nombre: 'Apósito especializado (Hidrocoloide / Alginato / Espuma)', costo: 180 }
+            ]
+        },
+        {
+            id: 'PROC-FOLEY',
+            nombre: 'Instalación o Recambio de Sonda Vesical (Foley) Circuito Cerrado',
+            honorario: 600,
+            fundamento: 'Sondeo vesical con técnica estéril estricta, lubricación anestésica, fijación de seguridad y conexión a bolsa recolectora de circuito cerrado.',
+            insumos: [
+                { nombre: 'Sonda Foley de silicón / látex 2 vías + bolsa recolectora', costo: 160 },
+                { nombre: 'Gel lubricante estéril + jeringa 10 mL + agua inyectable', costo: 55 },
+                { nombre: 'Campos estériles, gasas y antiséptico', costo: 65 }
+            ]
+        },
+        {
+            id: 'PROC-IM',
+            nombre: 'Aplicación de Medicamento Intramuscular / Subcutáneo + Valoración',
+            honorario: 350,
+            fundamento: 'Toma de constantes vitales previas, verificación de los 10 correctos, asepsia cutánea y vigilancia post-aplicación.',
+            insumos: [
+                { nombre: 'Jeringa estéril, aguja de recambio y torundas alcoholadas', costo: 30 }
+            ]
+        }
+    ];
+
+    let planActivoARA = [];
+    let ultimoCalculoARA = null;
+
+    function asegurarPresupuestosPropios() {
+        window.appState = window.appState || {};
+        if (!Array.isArray(window.appState.presupuestosPropios)) {
+            window.appState.presupuestosPropios = [];
+        }
+        return window.appState.presupuestosPropios;
+    }
+
+    function restaurarRespaldoSesion() {
+        try {
+            if (!localStorage.getItem('muviel_sesion_activa') && sessionStorage.getItem(SESION_BACKUP_KEY)) {
+                localStorage.setItem('muviel_sesion_activa', sessionStorage.getItem(SESION_BACKUP_KEY));
+            }
+        } catch (_) {}
+    }
+
+    function inicializarPresupuestos() {
+        restaurarRespaldoSesion();
+        asegurarPresupuestosPropios();
+
+        const sesion = typeof verificarGuardiaPagina === 'function' ? verificarGuardiaPagina(false) : null;
+        if (!sesion) {
+            document.getElementById('hdr-prof-badge').innerText = 'Sin sesión activa';
+            return;
+        }
+
+        try {
+            sessionStorage.setItem(SESION_BACKUP_KEY, JSON.stringify(sesion));
+        } catch (_) {}
+
+        document.getElementById('hdr-prof-badge').innerText = `${sesion.nombre} (${sesion.cedula})`;
+        construirMatrizTurnosARA();
+        poblarSelectorProcedimientosARA();
+
+        if (typeof esGestorMaestro === 'function' && esGestorMaestro()) {
+            document.getElementById('hdr-titulo-presupuestos').innerText = 'MUVIEL • Cotizaciones Institucionales ARA';
+            document.getElementById('sec-bitacora-institucional').classList.remove('hidden');
+            renderTablaCotizacionesInstitucionales();
+        }
+        renderTablaPresupuestosPrivados();
+        window.MUVIEL_CLOUD?.marcarEstado?.(navigator.onLine ? 'ok' : 'offline');
+        if (navigator.onLine) window.MUVIEL_CLOUD?.sincronizarPendientes?.();
+    }
+
+    window.addEventListener('DOMContentLoaded', inicializarPresupuestos);
+
+    window.addEventListener('pageshow', () => {
+        restaurarRespaldoSesion();
+        const s = typeof verificarGuardiaPagina === 'function' ? verificarGuardiaPagina(false) : null;
+        if (s) {
+            document.getElementById('hdr-prof-badge').innerText = `${s.nombre} (${s.cedula})`;
+            renderTablaPresupuestosPrivados();
+            if (typeof esGestorMaestro === 'function' && esGestorMaestro()) {
+                renderTablaCotizacionesInstitucionales();
+            }
+            if (navigator.onLine) window.MUVIEL_CLOUD?.sincronizarPendientes?.();
+        }
+    });
+
+    function construirMatrizTurnosARA() {
+        const esquemas = [
+            { nombre: 'Matutino (6h)', horas: 6, tarifa: 300 },
+            { nombre: 'Vespertino (6h)', horas: 6, tarifa: 300 },
+            { nombre: 'Jornada Diurna (8h)', horas: 8, tarifa: 400 },
+            { nombre: 'Guardia Diurna (12h)', horas: 12, tarifa: 600 },
+            { nombre: 'Guardia Nocturna (12h)', horas: 12, tarifa: 600 }
+        ];
+        const tbody = document.getElementById('tbody-matriz-turnos-ara');
+        tbody.innerHTML = esquemas.map(e => `
+            <tr class="border-b hover:bg-slate-50">
+                <td class="p-2 font-bold text-slate-800 text-left border">${e.nombre} - $${e.tarifa}</td>
+                ${[0,1,2,3,4,5,6].map(() => `<td class="p-2 border"><input type="checkbox" class="shift-check-ara w-4 h-4 cursor-pointer accent-brand-600" data-horas="${e.horas}" data-nombre="${e.nombre}"></td>`).join('')}
+            </tr>
+        `).join('');
+    }
+
+    function poblarSelectorProcedimientosARA() {
+        const sel = document.getElementById('cot-proc-selector');
+        sel.innerHTML = CATALOGO_PROCEDIMIENTOS_ARA.map(p => `<option value="${p.id}">${p.nombre}</option>`).join('');
+        seleccionarProcedimientoARA();
+    }
+
+    function abrirCotizadorARA(destino = 'privado', idEditar = null) {
+        const sesion = obtenerSesionActual() || {};
+        document.getElementById('ara-destino-tipo').value = destino;
+        document.getElementById('ara-edit-id').value = idEditar || '';
+        document.getElementById('ara-modo-badge').innerText = destino === 'institucional'
+            ? 'MODO: COTIZACIÓN INSTITUCIONAL MUVIEL (DIRECCIÓN)'
+            : 'MODO: PRESUPUESTO PRIVADO DEL PROFESIONAL';
+
+        document.getElementById('cot-prof-nombre').value = sesion.nombre || '';
+        document.getElementById('cot-prof-cedula').value = sesion.cedula || '';
+        document.getElementById('cot-prof-rfc').value = appState.profesional?.rfc || '';
+        document.getElementById('cot-bank-banco').value = appState.profesional?.banco || '';
+        document.getElementById('cot-bank-titular').value = appState.profesional?.titular || sesion.nombre || '';
+        document.getElementById('cot-bank-clabe').value = appState.profesional?.clabe || '';
+
+        if (idEditar && destino === 'institucional') {
+            const c = (appState.cotizacionesMuviel || []).find(x => String(x.id) === String(idEditar));
+            if (c) {
+                document.getElementById('cot-prospecto-libre').value = c.prospecto || '';
+                document.getElementById('cot-prospecto-tel').value = c.telefono || '';
+            }
+        } else {
+            document.getElementById('cot-prospecto-libre').value = '';
+            document.getElementById('cot-prospecto-tel').value = '';
+        }
+
+        document.getElementById('resultados-cotizacion-ara').classList.add('hidden');
+        document.getElementById('panel-cotizador-ara').classList.remove('hidden');
+        document.getElementById('panel-cotizador-ara').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function cerrarCotizadorARA() {
+        document.getElementById('panel-cotizador-ara').classList.add('hidden');
+    }
+
+    function activarProtocoloARA() {
+        const cod = document.getElementById('protocolo-selector-ara').value;
+        const box = document.getElementById('sugerencias-intervenciones-ara');
+        const tags = document.getElementById('tags-sugerencias-ara');
+        if (!cod) {
+            box.classList.add('hidden');
+            return;
+        }
+        const filtradas = CATALOGO_INTERVENCIONES_ARA.filter(i => i.prot === cod);
+        box.classList.remove('hidden');
+        tags.innerHTML = filtradas.map(i => `
+            <button type="button" onclick="agregarIntervencionPlanARA('${i.id}')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-brand-600 hover:text-white border border-brand-300 text-brand-900 font-semibold text-[11px] transition">
+                + ${i.nombre} (${i.min}m)
+            </button>
+        `).join('');
+    }
+
+    function filtrarIntervencionesARA() {
+        const q = document.getElementById('buscador-ara-input').value.toLowerCase().trim();
+        const res = document.getElementById('resultados-busqueda-ara');
+        if (q.length < 2) {
+            res.classList.add('hidden');
+            return;
+        }
+        const matches = CATALOGO_INTERVENCIONES_ARA.filter(i => i.nombre.toLowerCase().includes(q));
+        res.classList.remove('hidden');
+        res.innerHTML = matches.length === 0
+            ? '<p class="p-2 text-slate-400">Sin coincidencias.</p>'
+            : matches.map(i => `
+                <div onclick="agregarIntervencionPlanARA('${i.id}'); document.getElementById('resultados-busqueda-ara').classList.add('hidden');" class="p-2 hover:bg-brand-50 cursor-pointer flex justify-between text-xs">
+                    <span>${i.nombre}</span>
+                    <strong class="text-brand-700 font-mono">${i.min} min</strong>
+                </div>
+            `).join('');
+    }
+
+    function agregarIntervencionPlanARA(id) {
+        const item = CATALOGO_INTERVENCIONES_ARA.find(x => x.id === id);
+        if (!item) return;
+        if (!planActivoARA.some(x => x.id === id)) {
+            planActivoARA.push(item);
+        }
+        renderPlanActivoARA();
+    }
+
+    function quitarIntervencionPlanARA(id) {
+        planActivoARA = planActivoARA.filter(x => x.id !== id);
+        renderPlanActivoARA();
+    }
+
+    function limpiarPlanARA() {
+        planActivoARA = [];
+        renderPlanActivoARA();
+    }
+
+    function renderPlanActivoARA() {
+        const cont = document.getElementById('lista-plan-activo-ara');
+        if (planActivoARA.length === 0) {
+            cont.innerHTML = '<em class="text-slate-400">Ninguna intervención seleccionada aún...</em>';
+        } else {
+            cont.innerHTML = planActivoARA.map(i => `
+                <div class="flex justify-between items-center p-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                    <span>• <strong>${i.nombre}</strong> <span class="text-slate-500">(${i.min} min | Cc ${i.cc})</span></span>
+                    <button type="button" onclick="quitarIntervencionPlanARA('${i.id}')" class="text-rose-600 font-bold px-2">✕</button>
+                </div>
+            `).join('');
+        }
+
+        const totalMin = planActivoARA.reduce((acc, i) => acc + i.min, 0);
+        const pct = Math.min(100, Math.round((totalMin / 360) * 100));
+        const barra = document.getElementById('barra-carga-ara');
+        barra.style.width = `${pct}%`;
+        barra.className = pct > 85 ? 'bg-rose-500 h-full transition-all' : (pct > 60 ? 'bg-amber-500 h-full transition-all' : 'bg-emerald-500 h-full transition-all');
+        document.getElementById('texto-tiempo-ocupado-ara').innerText = `Ocupado: ${totalMin} min (${pct}%)`;
+        document.getElementById('texto-tiempo-libre-ara').innerText = `Remanente (Vigilancia): ${Math.max(0, 360 - totalMin)} min`;
+    }
+
+    function cambiarModoCotizadorARA() {
+        const modo = document.querySelector('input[name="cot-modo-servicio"]:checked').value;
+        document.getElementById('cot-panel-guardias').classList.toggle('hidden', modo !== 'guardias');
+        document.getElementById('panel-modo-procedimiento').classList.toggle('hidden', modo !== 'procedimiento');
+    }
+
+    function cambiarZonaTrasladoARA() {
+        const val = document.getElementById('cot-zona-traslado').value;
+        document.getElementById('cot-costo-traslado').value = val;
+    }
+
+    function sincronizarTarifaDesdeHora() {
+        const h = parseFloat(document.getElementById('tarifa-hora-ara').value) || 0;
+        document.getElementById('tarifa-base-ara').value = (h * 12).toFixed(0);
+    }
+
+    function sincronizarTarifaDesde12h() {
+        const b = parseFloat(document.getElementById('tarifa-base-ara').value) || 0;
+        document.getElementById('tarifa-hora-ara').value = (b / 12).toFixed(2);
+    }
+
+    function seleccionarProcedimientoARA() {
+        const id = document.getElementById('cot-proc-selector').value;
+        const proc = CATALOGO_PROCEDIMIENTOS_ARA.find(p => p.id === id);
+        if (!proc) return;
+        document.getElementById('cot-proc-honorario').value = proc.honorario;
+        document.getElementById('cot-proc-fundamento').innerText = proc.fundamento;
+
+        const kit = document.getElementById('cot-contenedor-kit-insumos');
+        kit.innerHTML = proc.insumos.map(ins => `
+            <label class="flex justify-between items-center p-2 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer">
+                <span class="flex items-center gap-2">
+                    <input type="checkbox" checked onchange="recalcularInsumosARA()" class="insumo-kit-chk accent-brand-600" data-nombre="${ins.nombre}" data-costo="${ins.costo}">
+                    <span>${ins.nombre}</span>
+                </span>
+                <span class="font-mono font-bold">$${ins.costo.toFixed(2)}</span>
+            </label>
+        `).join('');
+        recalcularInsumosARA();
+    }
+
+    function agregarInsumoExtraARA() {
+        const cont = document.getElementById('cot-contenedor-insumos-extras');
+        const row = document.createElement('div');
+        row.className = 'flex gap-2 items-center insumo-extra-row';
+        row.innerHTML = `
+            <input type="text" placeholder="Nombre insumo adicional" class="flex-1 p-1.5 border rounded-lg bg-white ext-nombre">
+            <input type="number" value="50" min="0" oninput="recalcularInsumosARA()" class="w-24 p-1.5 border rounded-lg bg-white font-mono text-right ext-costo">
+            <button type="button" onclick="this.parentElement.remove(); recalcularInsumosARA();" class="text-rose-600 font-bold px-2">✕</button>
+        `;
+        cont.appendChild(row);
+        recalcularInsumosARA();
+    }
+
+    function recalcularInsumosARA() {
+        let total = 0;
+        document.querySelectorAll('.insumo-kit-chk:checked').forEach(chk => {
+            total += parseFloat(chk.dataset.costo) || 0;
+        });
+        document.querySelectorAll('.insumo-extra-row').forEach(row => {
+            total += parseFloat(row.querySelector('.ext-costo').value) || 0;
+        });
+        document.getElementById('subtotal-insumos-txt').innerText = `$${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+        return total;
+    }
+
+    function procesarDictamenCotizadorARA() {
+        const prospecto = document.getElementById('cot-prospecto-libre').value.trim();
+        if (!prospecto) {
+            alert('Ingresa el nombre del solicitante o paciente.');
+            return;
+        }
+
+        const modo = document.querySelector('input[name="cot-modo-servicio"]:checked').value;
+        const traslado = parseFloat(document.getElementById('cot-costo-traslado').value) || 0;
+        const selZona = document.getElementById('cot-zona-traslado');
+        const zonaNombre = selZona.options[selZona.selectedIndex].dataset.nombre;
+
+        const maxCc = planActivoARA.length > 0 ? Math.max(...planActivoARA.map(i => i.cc)) : 1.0;
+        const minOcupados = planActivoARA.reduce((acc, i) => acc + i.min, 0);
+
+        let perfilExigido = 'Licenciado(a) en Enfermería General (NOM-019)';
+        let zonaColor = 'bg-emerald-700';
+        let tituloDictamen = 'ZONA VERDE • CUIDADO ESTÁNDAR';
+        if (maxCc >= 1.25) {
+            perfilExigido = 'Lic. en Enfermería con Especialidad / Posgrado';
+            zonaColor = 'bg-rose-700';
+            tituloDictamen = 'ZONA ROJA • ALTA COMPLEJIDAD CLÍNICA';
+        } else if (maxCc >= 1.15) {
+            perfilExigido = 'Licenciado(a) en Enfermería con Certificación Clínica';
+            zonaColor = 'bg-amber-600';
+            tituloDictamen = 'ZONA AMARILLA • VIGILANCIA ESPECIALIZADA';
+        }
+
+        let subtotalBase = 0;
+        let subtotalInsumos = 0;
+        let cantidadTexto = '';
+        let resumenServicio = '';
+
+        if (modo === 'guardias') {
+            const tarifaHora = parseFloat(document.getElementById('tarifa-hora-ara').value) || 50;
+            const checks = document.querySelectorAll('.shift-check-ara:checked');
+            if (checks.length === 0) {
+                alert('Selecciona al menos un turno en la tabla semanal de guardias.');
+                return;
+            }
+            let totalHoras = 0;
+            checks.forEach(c => { totalHoras += parseInt(c.dataset.horas, 10) || 0; });
+            subtotalBase = totalHoras * tarifaHora;
+            subtotalInsumos = (parseFloat(document.getElementById('tarifa-extra-ara').value) || 0) + traslado;
+            cantidadTexto = `${checks.length} turno(s) (${totalHoras} hrs)`;
+            resumenServicio = `Esquema de ${checks.length} guardia(s) (${totalHoras} hrs totales)`;
+        } else {
+            const selProc = document.getElementById('cot-proc-selector');
+            const procNombre = selProc.options[selProc.selectedIndex].text;
+            subtotalBase = parseFloat(document.getElementById('cot-proc-honorario').value) || 0;
+            subtotalInsumos = recalcularInsumosARA() + traslado;
+            cantidadTexto = '1 evento clínico';
+            resumenServicio = procNombre;
+        }
+
+        const ajusteComplejidad = Math.round(subtotalBase * (maxCc - 1));
+        const totalFinal = subtotalBase + subtotalInsumos + ajusteComplejidad;
+
+        ultimoCalculoARA = {
+            folio: 'MUVIEL-PRE-' + new Date().getFullYear() + '-' + Math.floor(1000 + Math.random() * 9000),
+            fecha: new Date().toLocaleDateString('es-MX'),
+            prospecto,
+            telefono: document.getElementById('cot-prospecto-tel').value.trim(),
+            zona: zonaNombre,
+            traslado,
+            modo,
+            resumenServicio,
+            cantidadTexto,
+            perfilExigido,
+            maxCc,
+            minOcupados,
+            tituloDictamen,
+            subtotalBase,
+            subtotalInsumos,
+            ajusteComplejidad,
+            totalFinal,
+            intervenciones: planActivoARA.map(i => i.nombre),
+            banco: document.getElementById('cot-bank-banco').value.trim(),
+            titular: document.getElementById('cot-bank-titular').value.trim(),
+            clabe: document.getElementById('cot-bank-clabe').value.trim(),
+            rfcEmisor: document.getElementById('cot-prof-rfc').value.trim().toUpperCase()
+        };
+
+        document.getElementById('banner-semaforo-ara').className = `p-4 rounded-xl text-center text-white space-y-1 ${zonaColor}`;
+        document.getElementById('res-title-ara').innerText = tituloDictamen;
+        document.getElementById('res-desc-ara').innerText = `${resumenServicio} • ${zonaNombre}`;
+        document.getElementById('res-cc-ara').innerText = `${maxCc.toFixed(2)} (+$${ajusteComplejidad.toFixed(2)} MXN)`;
+        document.getElementById('res-pp-ara').innerText = perfilExigido;
+        document.getElementById('res-carga-txt-ara').innerText = `${minOcupados} min / turno`;
+        document.getElementById('res-precio-ara').innerText = `$${totalFinal.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`;
+        document.getElementById('res-desglose-ara').innerHTML = `
+            <p>• Honorarios base (${cantidadTexto}): <strong>$${subtotalBase.toFixed(2)}</strong></p>
+            <p>• Insumos y traslado (${zonaNombre}): <strong>$${subtotalInsumos.toFixed(2)}</strong></p>
+            <p>• Ajuste por Coeficiente Clínico (Cc ${maxCc.toFixed(2)}): <strong>$${ajusteComplejidad.toFixed(2)}</strong></p>
+        `;
+
+        document.getElementById('resultados-cotizacion-ara').classList.remove('hidden');
+    }
+
+    function guardarCotizacionCalculada() {
+        if (!ultimoCalculoARA) return;
+        const propios = asegurarPresupuestosPropios();
+        const destino = document.getElementById('ara-destino-tipo')?.value || 'privado';
+        const editId = document.getElementById('ara-edit-id').value;
+        const sesion = obtenerSesionActual() || {};
+
+        appState.profesional = {
+            ...appState.profesional,
+            rfc: document.getElementById('cot-prof-rfc').value.trim().toUpperCase(),
+            banco: document.getElementById('cot-bank-banco').value.trim(),
+            titular: document.getElementById('cot-bank-titular').value.trim(),
+            clabe: document.getElementById('cot-bank-clabe').value.trim()
+        };
+
+        if (destino === 'institucional' && typeof esGestorMaestro === 'function' && esGestorMaestro()) {
+            appState.cotizacionesMuviel = Array.isArray(appState.cotizacionesMuviel) ? appState.cotizacionesMuviel : [];
+            const payload = {
+                folio: ultimoCalculoARA.folio,
+                fecha: new Date().toISOString(),
+                prospecto: ultimoCalculoARA.prospecto,
+                telefono: ultimoCalculoARA.telefono,
+                zona: ultimoCalculoARA.zona,
+                modalidad: ultimoCalculoARA.modo === 'guardias' ? 'Guardias Programadas' : 'Procedimiento Especializado',
+                descripcion: ultimoCalculoARA.resumenServicio,
+                montoTotal: ultimoCalculoARA.totalFinal,
+                estatus: 'Pendiente',
+                detalleARA: ultimoCalculoARA
+            };
+            if (editId) {
+                const idx = appState.cotizacionesMuviel.findIndex(x => String(x.id) === String(editId));
+                if (idx !== -1) appState.cotizacionesMuviel[idx] = { ...appState.cotizacionesMuviel[idx], ...payload };
+            } else {
+                appState.cotizacionesMuviel.unshift({ id: Date.now(), ...payload });
+            }
+            if (typeof guardarStorage === 'function') guardarStorage();
+            renderTablaCotizacionesInstitucionales();
+            cerrarCotizadorARA();
+            alert(`✅ Cotización institucional ${ultimoCalculoARA.folio} guardada.`);
+        } else {
+            propios.unshift({
+                id: Date.now(),
+                ownerUid: sesion.uid || sesion.cedula || 'local',
+                folio: ultimoCalculoARA.folio,
+                fecha: ultimoCalculoARA.fecha,
+                cliente: ultimoCalculoARA.prospecto,
+                servicio: ultimoCalculoARA.resumenServicio,
+                zona: ultimoCalculoARA.zona,
+                total: ultimoCalculoARA.totalFinal,
+                detalleARA: ultimoCalculoARA
+            });
+            if (typeof guardarStorage === 'function') guardarStorage();
+            renderTablaPresupuestosPrivados();
+            cerrarCotizadorARA();
+            alert(`✅ Presupuesto privado ${ultimoCalculoARA.folio} guardado en tu historial.`);
+        }
+    }
+
+    function imprimirPresupuestoPrivado(id) {
+        const propios = asegurarPresupuestosPropios();
+        const item = propios.find(p => String(p.id) === String(id));
+        if (!item) return;
+        const datos = item.detalleARA || {
+            folio: item.folio,
+            fecha: item.fecha,
+            prospecto: item.cliente,
+            resumenServicio: item.servicio,
+            zona: item.zona || 'Zona Urbana',
+            totalFinal: item.total
+        };
+        imprimirCotizacionARA(datos);
+    }
+
+    function imprimirCotizacionARA(datosPrevia = null) {
+        const d = datosPrevia || ultimoCalculoARA;
+        if (!d) return;
+        const sesion = obtenerSesionActual() || {};
+        const destino = document.getElementById('ara-destino-tipo')?.value || 'privado';
+
+        document.getElementById('pdf-header-marca').innerText = destino === 'institucional'
+            ? 'MUVIEL • GESTIÓN Y CALIDAD CLÍNICA DOMICILIARIA'
+            : `${sesion.nombre || 'PROFESIONAL DE ENFERMERÍA'} • SERVICIOS CLÍNICOS`;
+
+        document.getElementById('pdf-folio').innerText = d.folio;
+        document.getElementById('pdf-fecha').innerText = d.fecha;
+        document.getElementById('pdf-header-total').innerText = `$${Number(d.totalFinal).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`;
+        document.getElementById('pdf-pac-nombre').innerText = d.prospecto;
+        document.getElementById('pdf-pac-zona').innerText = d.zona || 'Zona Urbana';
+        document.getElementById('pdf-pac-perfil').innerText = d.perfilExigido || 'Lic. en Enfermería (NOM-019)';
+        document.getElementById('pdf-carga-minutos').innerText = `${d.minOcupados || 0} min / turno`;
+        document.getElementById('pdf-dictamen-titulo').innerText = d.tituloDictamen || 'DICTAMEN CLÍNICO ARA';
+        document.getElementById('pdf-dictamen-desc').innerText = d.resumenServicio;
+
+        const listaInt = document.getElementById('pdf-lista-intervenciones');
+        listaInt.innerHTML = (d.intervenciones && d.intervenciones.length > 0)
+            ? d.intervenciones.map(txt => `<p>• ${txt}</p>`).join('')
+            : `<p>• ${d.resumenServicio}</p>`;
+
+        document.getElementById('pdf-concepto-principal-titulo').innerText = d.resumenServicio;
+        document.getElementById('pdf-desglose-turnos-txt').innerText = `Modalidad: ${d.cantidadTexto || 'Servicio programado'}`;
+        document.getElementById('pdf-cant-guardias').innerText = d.cantidadTexto || '1 servicio';
+        document.getElementById('pdf-sub-guardias').innerText = `$${Number(d.subtotalBase || d.totalFinal).toFixed(2)} MXN`;
+        document.getElementById('pdf-sub-extras').innerText = `$${Number(d.subtotalInsumos || 0).toFixed(2)} MXN`;
+        document.getElementById('pdf-cc-factor-txt').innerText = `Factor Coeficiente Clínico Cc = ${Number(d.maxCc || 1).toFixed(2)}`;
+        document.getElementById('pdf-sub-cc').innerText = `$${Number(d.ajusteComplejidad || 0).toFixed(2)} MXN`;
+        document.getElementById('pdf-monto-total-bar').innerText = `$${Number(d.totalFinal).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`;
+
+        document.getElementById('pdf-bank-banco').innerText = d.banco || document.getElementById('cot-bank-banco').value || appState.profesional?.banco || 'Por definir';
+        document.getElementById('pdf-bank-titular').innerText = d.titular || document.getElementById('cot-bank-titular').value || appState.profesional?.titular || sesion.nombre || '--';
+        document.getElementById('pdf-bank-clabe').innerText = d.clabe || document.getElementById('cot-bank-clabe').value || appState.profesional?.clabe || '---';
+        document.getElementById('pdf-prof-rfc-txt').innerText = d.rfcEmisor || document.getElementById('cot-prof-rfc').value || appState.profesional?.rfc || '---';
+
+        document.getElementById('pdf-firmante-prof-nombre').innerText = sesion.nombre || 'Profesional Responsable';
+        document.getElementById('pdf-firmante-prof-ced').innerText = `Céd. Prof. ${sesion.cedula || '---'}`;
+
+        window.print();
+    }
+
+    function renderTablaCotizacionesInstitucionales() {
+        const tbody = document.getElementById('tbody-cotizaciones-inst');
+        const lista = appState.cotizacionesMuviel || [];
+        document.getElementById('cnt-cotizaciones-inst').innerText = `${lista.length} registro(s)`;
+
+        if (lista.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400">No hay cotizaciones institucionales registradas.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = lista.map(c => {
+            const badge = c.estatus === 'Aceptada'
+                ? 'bg-emerald-100 text-emerald-800'
+                : (c.estatus === 'Rechazada' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800');
+            return `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-3 font-mono font-bold text-slate-700">${c.folio}<br><span class="text-[10px] font-normal text-slate-400">${new Date(c.fecha).toLocaleDateString('es-MX')}</span></td>
+                    <td class="p-3"><strong>${c.prospecto}</strong><br><span class="text-[11px] text-slate-500">${c.telefono || 'Sin tel.'}</span></td>
+                    <td class="p-3">${c.descripcion}<br><span class="text-[11px] text-slate-500">${c.zona}</span></td>
+                    <td class="p-3 text-right font-mono font-bold text-slate-900">$${Number(c.montoTotal || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                    <td class="p-3 text-center space-y-1">
+                        <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${badge}">${c.estatus}</span>
+                        <div class="flex justify-center gap-1 pt-1">
+                            <button type="button" onclick="abrirCotizadorARA('institucional', '${c.id}')" class="px-2 py-1 rounded bg-slate-200 text-slate-700 font-bold" title="Cotizar / Ajustar"><i class="fa-solid fa-calculator"></i></button>
+                            <button type="button" onclick="cambiarEstatusCotInst('${c.id}', 'Aceptada')" class="px-2 py-1 rounded bg-emerald-600 text-white font-bold" title="Marcar Aceptada">✓</button>
+                            <button type="button" onclick="cambiarEstatusCotInst('${c.id}', 'Rechazada')" class="px-2 py-1 rounded bg-rose-600 text-white font-bold" title="Rechazar">✕</button>
+                            ${c.estatus === 'Aceptada' ? `<button type="button" onclick="abrirModalDespachoGuardia('${c.id}')" class="px-2.5 py-1 rounded bg-brand-600 text-white font-bold">Despachar →</button>` : ''}
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    function cambiarEstatusCotInst(id, estatus) {
+        const c = appState.cotizacionesMuviel.find(x => String(x.id) === String(id));
+        if (!c) return;
+        c.estatus = estatus;
+        if (typeof guardarStorage === 'function') guardarStorage();
+        renderTablaCotizacionesInstitucionales();
+    }
+
+    function abrirModalDespachoGuardia(cotId) {
+        const c = appState.cotizacionesMuviel.find(x => String(x.id) === String(cotId));
+        if (!c) return;
+        document.getElementById('dg-cot-id').value = c.id;
+        document.getElementById('dg-folio-lbl').innerText = `${c.folio} • ${c.zona}`;
+        document.getElementById('dg-pac-nombre').value = c.prospecto || '';
+        document.getElementById('dg-pac-dx').value = c.descripcion || '';
+        document.getElementById('dg-turno').value = c.modalidad || '';
+
+        const selAg = document.getElementById('dg-select-agrupacion');
+        const ags = appState.agrupaciones || [];
+        selAg.innerHTML = ags.length === 0
+            ? '<option value="">-- Crea primero una agrupación en Dirección & Custodia --</option>'
+            : ags.map(a => `<option value="${a.id}">${a.nombre} (${(a.integrantes || []).length} integrantes)</option>`).join('');
+
+        document.getElementById('modal-despachar-guardia').classList.remove('hidden');
+    }
+
+    function toggleDestinoDespacho() {
+        const tipo = document.getElementById('dg-tipo-destino').value;
+        document.getElementById('dg-box-ind').classList.toggle('hidden', tipo !== 'individual');
+        document.getElementById('dg-box-agr').classList.toggle('hidden', tipo !== 'agrupacion');
+    }
+
+    function confirmarDespachoGuardia(e) {
+        e.preventDefault();
+        const c = appState.cotizacionesMuviel.find(x => String(x.id) === String(document.getElementById('dg-cot-id').value));
+        if (!c) return;
+
+        const nuevoPac = {
+            id: 'PAT-2026-' + Math.random().toString(36).substring(2, 6).toUpperCase(),
+            nombre: document.getElementById('dg-pac-nombre').value.trim(),
+            edad: document.getElementById('dg-pac-edad').value,
+            dx: document.getElementById('dg-pac-dx').value.trim(),
+            alergias: 'Por confirmar en valoración',
+            direccion: c.zona,
+            estado: 'Activo',
+            medicamentos: [],
+            dispositivos: [],
+            heridas: [],
+            bitacora: [],
+            documentosFirmados: []
+        };
+        if (typeof asegurarClavePaciente === 'function') asegurarClavePaciente(nuevoPac);
+        appState.pacientes.unshift(nuevoPac);
+
+        const tipo = document.getElementById('dg-tipo-destino').value;
+        const turno = document.getElementById('dg-turno').value.trim();
+
+        if (tipo === 'individual') {
+            const ced = document.getElementById('dg-prof-cedula').value.trim();
+            if (!ced) { alert('Indica la cédula del profesional.'); return; }
+            appState.propuestasGuardia.unshift({
+                id: 'PROP-' + Date.now(),
+                folioCotizacion: c.folio,
+                pacienteId: nuevoPac.id,
+                zona: c.zona,
+                servicio: `${c.modalidad} — ${nuevoPac.dx}`,
+                turno,
+                honorarioNeto: parseFloat(document.getElementById('dg-honorario').value) || 0,
+                destinatarioCedula: ced,
+                destinatarioUid: `prof-${ced}`,
+                estado: 'Pendiente'
+            });
+        } else {
+            const agId = document.getElementById('dg-select-agrupacion').value;
+            const ag = (appState.agrupaciones || []).find(x => String(x.id) === String(agId));
+            if (!ag || !Array.isArray(ag.integrantes) || ag.integrantes.length === 0) {
+                alert('Selecciona una agrupación válida.');
+                return;
+            }
+            ag.integrantes.forEach((intg, i) => {
+                appState.propuestasGuardia.unshift({
+                    id: `PROP-${Date.now()}-${i}`,
+                    folioCotizacion: c.folio,
+                    pacienteId: nuevoPac.id,
+                    zona: c.zona,
+                    servicio: `[${ag.nombre}] ${nuevoPac.dx}`,
+                    turno: `${intg.turnoAsignado} • ${turno}`,
+                    honorarioNeto: intg.honorario || 0,
+                    destinatarioCedula: intg.cedula,
+                    destinatarioUid: `prof-${intg.cedula}`,
+                    estado: 'Pendiente'
+                });
+            });
+        }
+
+        c.estatus = 'Despachada';
+        if (typeof guardarStorage === 'function') guardarStorage();
+        document.getElementById('modal-despachar-guardia').classList.add('hidden');
+        renderTablaCotizacionesInstitucionales();
+        alert(`✅ Expediente ${nuevoPac.id} creado y propuesta enviada.`);
+    }
+
+    function renderTablaPresupuestosPrivados() {
+        const propios = asegurarPresupuestosPropios();
+        const sesion = obtenerSesionActual() || {};
+        const tbody = document.getElementById('tbody-presupuestos-priv');
+        const uidActual = sesion.uid || sesion.cedula || 'local';
+        const filtrados = propios.filter(p => !p.ownerUid || p.ownerUid === uidActual);
+        document.getElementById('cnt-presupuestos-priv').innerText = `${filtrados.length} guardado(s)`;
+
+        if (filtrados.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400">Aún no has creado presupuestos privados.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = filtrados.map(p => `
+            <tr class="hover:bg-slate-50">
+                <td class="p-3 font-mono font-bold text-slate-700">${p.folio || 'PRE-' + p.id}<br><span class="text-[10px] font-normal text-slate-400">${p.fecha}</span></td>
+                <td class="p-3 font-bold text-slate-900">${p.cliente}</td>
+                <td class="p-3">${p.servicio}<br><span class="text-[11px] text-slate-500">${p.zona || ''}</span></td>
+                <td class="p-3 text-right font-mono font-bold text-brand-700">$${Number(p.total).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                <td class="p-3 text-center">
+                    <button type="button" onclick="imprimirPresupuestoPrivado('${p.id}')" class="px-3 py-1.5 rounded-xl bg-clinical-petrol text-white font-bold">
+                        <i class="fa-solid fa-print mr-1"></i> PDF
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MUVIEL • Agenda Semanal de Visitas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="./muviel-core.js"></script>
+    <script>
+        if (window.MUVIEL_TAILWIND_CONFIG) tailwind.config = window.MUVIEL_TAILWIND_CONFIG;
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .bg-muviel-aurora {
+            background-color: #0b222d;
+            background-image:
+                radial-gradient(circle at 12% 18%, rgba(0, 168, 135, 0.24) 0%, transparent 42%),
+                radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.18) 0%, transparent 38%),
+                radial-gradient(circle at 75% 85%, rgba(15, 76, 92, 0.45) 0%, transparent 50%),
+                linear-gradient(145deg, #071820 0%, #0d2b38 48%, #0a1f29 100%);
+            background-attachment: fixed;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.13);
+            box-shadow: 0 8px 32px rgba(3, 12, 18, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        }
+    </style>
+</head>
+<body class="bg-muviel-aurora text-slate-100 font-sans min-h-screen flex flex-col">
+
+<!-- BARRA SUPERIOR GLASS FUTURISTA -->
+<header class="glass-panel sticky top-0 z-30 border-x-0 border-t-0 rounded-none">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+        <div class="flex items-center gap-3 cursor-pointer" onclick="window.location.href='./index.html?vista=tablero'">
+            <div class="w-10 h-10 shrink-0 rounded-xl bg-white/10 border border-teal-400/30 flex items-center justify-center p-1.5 shadow-inner">
+                <svg viewBox="0 0 64 64" class="w-full h-full">
+                    <defs>
+                        <linearGradient id="muvielAgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#38bdf8"/>
+                            <stop offset="55%" stop-color="#2dd4bf"/>
+                            <stop offset="100%" stop-color="#00a887"/>
+                        </linearGradient>
+                    </defs>
+                    <path d="M10 50 V16 C10 13 13.5 11.5 15.8 13.6 L32 28.5 L48.2 13.6 C50.5 11.5 54 13 54 16 V50" fill="none" stroke="url(#muvielAgGrad)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M21 50 V31 L32 41 L43 31 V50" fill="none" stroke="#ccfbef" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="font-black text-base leading-none tracking-wider text-white">MUVIEL</h1>
+                <p class="text-[9.5px] text-teal-200/80 uppercase tracking-widest mt-0.5">Agenda Semanal Clínica</p>
+            </div>
+        </div>
+
+        <nav class="flex flex-wrap items-center gap-2 text-xs">
+            <a href="./index.html?vista=tablero" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 font-semibold flex items-center gap-1.5">
+                <i class="fa-solid fa-folder-medical text-teal-300"></i> Expedientes
+            </a>
+            <span class="px-3.5 py-2 rounded-xl bg-teal-500/20 text-teal-200 border border-teal-400/40 font-bold flex items-center gap-1.5">
+                <i class="fa-solid fa-calendar-week"></i> Agenda
+            </span>
+            <a href="./epidemiologia-domicilio.html" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 font-semibold flex items-center gap-1.5">
+                <i class="fa-solid fa-shield-virus text-emerald-300"></i> VDM
+            </a>
+            <a href="./presupuestos.html" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 font-semibold flex items-center gap-1.5">
+                <i class="fa-solid fa-calculator text-teal-300"></i> Presupuestos
+            </a>
+        </nav>
+
+        <div class="flex items-center gap-2 text-xs">
+            <span id="badge-cloud-sync" class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block" title="Estado de sincronización"></span>
+            <button type="button" onclick="abrirModalVisita()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-teal-500 hover:from-sky-400 hover:to-teal-400 text-white font-bold shadow-md flex items-center gap-1.5">
+                <i class="fa-solid fa-plus"></i> Agendar Visita
+            </button>
+        </div>
+    </div>
+</header>
+
+<main class="max-w-7xl mx-auto w-full p-4 sm:p-5 flex-grow space-y-4">
+
+    <!-- CONTROLES DE SEMANA Y FILTROS -->
+    <div class="glass-panel p-4 rounded-2xl flex flex-wrap justify-between items-center gap-3 text-xs">
+        <div class="flex items-center gap-2">
+            <button type="button" onclick="cambiarSemana(-7)" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <div class="px-3 text-center min-w-[190px]">
+                <p id="lbl-rango-semana" class="font-extrabold text-white text-sm">Semana Actual</p>
+                <p class="text-[10px] text-teal-200/80">Lunes a Domingo • Toca un cuadro para agendar</p>
+            </div>
+            <button type="button" onclick="cambiarSemana(7)" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white">
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
+            <button type="button" onclick="irAHoy()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-teal-200 font-bold border border-white/15">
+                Hoy
+            </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <select id="filtro-paciente-agenda" onchange="renderAgendaGrid()" class="p-2 rounded-xl bg-slate-900/90 border border-white/20 text-white font-semibold">
+                <option value="all">Todos los pacientes</option>
+            </select>
+            <select id="filtro-tipo-agenda" onchange="renderAgendaGrid()" class="p-2 rounded-xl bg-slate-900/90 border border-white/20 text-white font-semibold">
+                <option value="all">Todas las atenciones</option>
+                <option value="visita">Solo Visitas / Procedimientos</option>
+                <option value="medicamento">Solo Cardex / Fármacos</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- LEYENDA DE COLORES -->
+    <div class="flex flex-wrap gap-3 text-[11px] px-1">
+        <span class="flex items-center gap-1.5 text-teal-200"><span class="w-2.5 h-2.5 rounded-full bg-teal-400"></span> Medicamento / Terapia IV</span>
+        <span class="flex items-center gap-1.5 text-amber-200"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Curación / Recambio NOM-022</span>
+        <span class="flex items-center gap-1.5 text-sky-200"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span> Valoración / Visita Programada</span>
+    </div>
+
+    <!-- GRID PRINCIPAL: CALENDARIO (9 COL) + DETALLE LATERAL (3 COL) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+        <!-- CUADRÍCULA SEMANAL -->
+        <div class="lg:col-span-9 glass-panel rounded-2xl overflow-hidden">
+            <div class="overflow-x-auto">
+                <div class="min-w-[760px]">
+                    <div id="grid-encabezado-dias" class="grid grid-cols-8 border-b border-white/10 bg-white/[0.04] text-[11px]"></div>
+                    <div id="grid-cuerpo-horas" class="divide-y divide-white/10"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TARJETA LATERAL DE DETALLE -->
+        <aside id="panel-detalle-cita" class="lg:col-span-3 glass-panel p-4 rounded-2xl space-y-3 text-xs sticky top-20">
+            <div class="border-b border-white/10 pb-2.5">
+                <span class="text-[10px] font-bold uppercase tracking-widest text-teal-300">Detalle de Atención</span>
+                <h3 id="det-titulo" class="font-extrabold text-white text-sm mt-0.5">Selecciona un bloque</h3>
+            </div>
+            <div id="det-contenido" class="space-y-2.5 text-slate-300">
+                <p class="text-[11px] text-slate-400">Toca un cuadro vacío para programar visita, o una cita para ver su expediente.</p>
+            </div>
+        </aside>
+    </div>
+</main>
+
+<!-- MODAL + AGENDAR VISITA -->
+<div id="modal-visita" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white text-slate-800 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden text-xs">
+        <div class="bg-clinical-petrol text-white px-5 py-4 flex justify-between items-center">
+            <h3 class="font-bold text-sm"><i class="fa-solid fa-calendar-plus text-brand-500 mr-1.5"></i> Agendar Visita Domiciliaria</h3>
+            <button type="button" onclick="cerrarModalVisita()" class="text-slate-300 hover:text-white text-lg">✕</button>
+        </div>
+        <form onsubmit="guardarNuevaVisita(event)" class="p-5 space-y-3">
+            <div>
+                <label class="font-bold text-slate-700 block mb-1">Paciente *</label>
+                <select id="vis-paciente" required class="w-full p-2 border rounded-xl bg-white"></select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">Fecha *</label>
+                    <input type="date" id="vis-fecha" required class="w-full p-2 border rounded-xl">
+                </div>
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">Hora *</label>
+                    <input type="time" id="vis-hora" required value="10:00" class="w-full p-2 border rounded-xl font-mono">
+                </div>
+            </div>
+            <div>
+                <label class="font-bold text-slate-700 block mb-1">Tipo de Atención *</label>
+                <select id="vis-tipo" class="w-full p-2 border rounded-xl bg-white font-semibold">
+                    <option value="visita">Valoración / Visita Clínica</option>
+                    <option value="curacion">Curación / Recambio NOM-022</option>
+                    <option value="medicamento">Ministración / Terapia IV</option>
+                </select>
+            </div>
+            <div>
+                <label class="font-bold text-slate-700 block mb-1">Motivo / Procedimiento *</label>
+                <input type="text" id="vis-motivo" required placeholder="Ej. Curación UPP sacra / Recambio CVP 72h" class="w-full p-2 border rounded-xl">
+            </div>
+            <div>
+                <label class="font-bold text-slate-700 block mb-1">Notas de traslado / Zona</label>
+                <input type="text" id="vis-notas" placeholder="Ej. Coatepec • Llevar apósito hidrocoloide" class="w-full p-2 border rounded-xl">
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t">
+                <button type="button" onclick="cerrarModalVisita()" class="px-4 py-2 rounded-xl bg-slate-100 font-semibold">Cancelar</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-brand-600 text-white font-bold">Guardar en Agenda</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const HORAS_GRID = [7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22];
+    let lunesActual = obtenerLunes(new Date());
+    let eventosRender = [];
+
+    function inicializarAgenda() {
+        const sesion = typeof verificarGuardiaPagina === 'function' ? verificarGuardiaPagina(false) : (typeof obtenerSesionActual === 'function' ? obtenerSesionActual() : null);
+        if (!sesion) return;
+        window.appState = window.appState || {};
+        appState.agendaVisitas = Array.isArray(appState.agendaVisitas) ? appState.agendaVisitas : [];
+        poblarSelectoresPacientes();
+        renderAgendaGrid();
+        window.MUVIEL_CLOUD?.marcarEstado?.(navigator.onLine ? 'ok' : 'offline');
+        if (navigator.onLine) window.MUVIEL_CLOUD?.sincronizarPendientes?.();
+    }
+
+    window.addEventListener('DOMContentLoaded', inicializarAgenda);
+
+    window.addEventListener('pageshow', () => {
+        if (typeof verificarGuardiaPagina === 'function') verificarGuardiaPagina(false);
+        if (navigator.onLine) window.MUVIEL_CLOUD?.sincronizarPendientes?.();
+        if (typeof renderAgendaGrid === 'function') renderAgendaGrid();
+    });
+
+    function obtenerLunes(fecha) {
+        const d = new Date(fecha);
+        d.setHours(0, 0, 0, 0);
+        const day = d.getDay();
+        const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+        d.setDate(diff);
+        return d;
+    }
+
+    function isoLocal(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+    }
+
+    function cambiarSemana(dias) {
+        lunesActual.setDate(lunesActual.getDate() + dias);
+        renderAgendaGrid();
+    }
+
+    function irAHoy() {
+        lunesActual = obtenerLunes(new Date());
+        renderAgendaGrid();
+    }
+
+    function poblarSelectoresPacientes() {
+        const pacs = obtenerPacientesVisibles();
+        const selFiltro = document.getElementById('filtro-paciente-agenda');
+        const selModal = document.getElementById('vis-paciente');
+
+        selFiltro.innerHTML = '<option value="all">Todos los pacientes</option>' +
+            pacs.map(p => `<option value="${p.id}">${p.nombre}</option>`).join('');
+        selModal.innerHTML = pacs.map(p => `<option value="${p.id}">${p.nombre} (${p.id})</option>`).join('');
+
+        const filtroPac = selFiltro.value;
+        if (filtroPac && filtroPac !== 'all') {
+            selModal.value = filtroPac;
+        }
+    }
+
+    function recopilarEventosSemana(fechasSemana) {
+        const pacs = obtenerPacientesVisibles();
+        const filtroPac = document.getElementById('filtro-paciente-agenda').value;
+        const filtroTipo = document.getElementById('filtro-tipo-agenda').value;
+        const setFechas = new Set(fechasSemana.map(isoLocal));
+        const eventos = [];
+
+        (appState.agendaVisitas || []).forEach(v => {
+            if (!setFechas.has(v.fecha)) return;
+            const p = pacs.find(x => String(x.id) === String(v.pacienteId));
+            if (!p) return;
+            if (filtroPac !== 'all' && String(p.id) !== filtroPac) return;
+            if (filtroTipo === 'medicamento' && v.tipo !== 'medicamento') return;
+            if (filtroTipo === 'visita' && v.tipo === 'medicamento') return;
+
+            eventos.push({
+                id: v.id,
+                origen: 'manual',
+                fecha: v.fecha,
+                hora: v.hora,
+                horaInt: parseInt(v.hora.split(':')[0], 10),
+                tipo: v.tipo || 'visita',
+                pacienteId: p.id,
+                paciente: p.nombre,
+                direccion: p.direccion || 'Domicilio registrado',
+                titulo: v.motivo,
+                notas: v.notas || ''
+            });
+        });
+
+        if (filtroTipo !== 'visita') {
+            pacs.forEach(p => {
+                if (p.estado !== 'Activo') return;
+                if (filtroPac !== 'all' && String(p.id) !== filtroPac) return;
+
+                const porHora = {};
+                (p.medicamentos || []).forEach(m => {
+                    (m.horarios || []).forEach(h => {
+                        const hh = parseInt(String(h).split(':')[0], 10);
+                        if (isNaN(hh)) return;
+                        if (!porHora[hh]) porHora[hh] = { hora: h, lista: [] };
+                        porHora[hh].lista.push(`${m.nombre} (${m.dosis})`);
+                    });
+                });
+
+                fechasSemana.forEach(d => {
+                    const fIso = isoLocal(d);
+                    Object.keys(porHora).forEach(hh => {
+                        const grp = porHora[hh];
+                        eventos.push({
+                            id: `MED-${p.id}-${fIso}-${hh}`,
+                            origen: 'cardex',
+                            fecha: fIso,
+                            hora: grp.hora,
+                            horaInt: parseInt(hh, 10),
+                            tipo: 'medicamento',
+                            pacienteId: p.id,
+                            paciente: p.nombre,
+                            direccion: p.direccion || 'Domicilio registrado',
+                            titulo: grp.lista.length > 1 ? `${grp.lista.length} fármacos` : grp.lista[0],
+                            notas: grp.lista.join(' • ')
+                        });
+                    });
+                });
+            });
+        }
+
+        return eventos;
+    }
+
+    function renderAgendaGrid() {
+        const nombresDias = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+        const fechasSemana = [];
+        for (let i = 0; i < 7; i++) {
+            const d = new Date(lunesActual);
+            d.setDate(lunesActual.getDate() + i);
+            fechasSemana.push(d);
+        }
+
+        const fIni = fechasSemana[0].toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
+        const fFin = fechasSemana[6].toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+        document.getElementById('lbl-rango-semana').innerText = `${fIni} – ${fFin}`;
+
+        const hoyIso = isoLocal(new Date());
+        document.getElementById('grid-encabezado-dias').innerHTML =
+            '<div class="p-2.5 text-center font-bold text-slate-400">Hora</div>' +
+            fechasSemana.map((d, i) => {
+                const esHoy = isoLocal(d) === hoyIso;
+                return `<div class="p-2 text-center border-l border-white/10 ${esHoy ? 'bg-teal-500/20 text-teal-200' : 'text-slate-200'}">
+                    <p class="font-bold">${nombresDias[i]}</p>
+                    <p class="text-[10px] opacity-80 font-mono">${d.getDate()}/${d.getMonth() + 1}</p>
+                </div>`;
+            }).join('');
+
+        eventosRender = recopilarEventosSemana(fechasSemana);
+
+        const body = document.getElementById('grid-cuerpo-horas');
+        body.innerHTML = HORAS_GRID.map(h => {
+            const hLbl = `${String(h).padStart(2, '0')}:00`;
+            const celdas = fechasSemana.map(d => {
+                const fIso = isoLocal(d);
+                const matches = eventosRender.filter(ev => ev.fecha === fIso && ev.horaInt === h);
+                const bloques = matches.map(ev => {
+                    const cls = ev.tipo === 'curacion'
+                        ? 'bg-amber-500/20 border-amber-400/50 text-amber-100'
+                        : (ev.tipo === 'medicamento'
+                            ? 'bg-teal-500/20 border-teal-400/40 text-teal-100'
+                            : 'bg-sky-500/25 border-sky-400/50 text-sky-100');
+                    return `<button type="button" onclick="event.stopPropagation(); verDetalleEvento('${ev.id}')" class="w-full text-left p-1.5 rounded-lg border text-[10px] leading-tight hover:brightness-125 transition ${cls}">
+                        <p class="font-bold truncate">${ev.paciente}</p>
+                        <p class="opacity-85 truncate">${ev.titulo}</p>
+                    </button>`;
+                }).join('');
+
+                return `<div role="button" tabindex="0"
+                    data-fecha="${fIso}" data-hora="${hLbl}"
+                    onclick="abrirModalVisitaEnCelda(this.dataset.fecha, this.dataset.hora)"
+                    onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirModalVisitaEnCelda(this.dataset.fecha,this.dataset.hora);}"
+                    title="Agendar visita el ${fIso} a las ${hLbl}"
+                    class="p-1 min-h-[54px] border-l border-white/10 space-y-1 cursor-pointer hover:bg-teal-500/10 transition group">
+                    ${bloques}
+                    <div class="opacity-0 group-hover:opacity-100 text-[9px] text-teal-300/80 font-mono text-center pt-0.5 transition">+ ${hLbl}</div>
+                </div>`;
+            }).join('');
+
+            return `<div class="grid grid-cols-8">
+                <div class="p-2 text-center font-mono text-[10px] text-slate-400 flex items-start justify-center">${hLbl}</div>
+                ${celdas}
+            </div>`;
+        }).join('');
+    }
+
+    function abrirModuloPaciente(archivo, pacienteId = null) {
+        const id = pacienteId || window.MUVIEL_NAV?.obtenerIdPaciente?.(true) || '';
+        if (id) {
+            window.appState = window.appState || {};
+            window.appState.pacienteActualId = id;
+            try { localStorage.setItem('muviel_paciente_activo', String(id)); } catch (_) {}
+            if (typeof guardarStorage === 'function') guardarStorage({ encolarNube: false });
+        }
+        if (window.MUVIEL_NAV?.ir) {
+            window.MUVIEL_NAV.ir(archivo, id);
+            return;
+        }
+        const limp = archivo.startsWith('./') ? archivo : `./${archivo}`;
+        window.location.href = id ? `${limp}?paciente=${encodeURIComponent(id)}` : limp;
+    }
+
+    function verDetalleEvento(id) {
+        const ev = eventosRender.find(x => x.id === id);
+        if (!ev) return;
+
+        document.getElementById('det-titulo').innerText = ev.paciente;
+        const btnEliminar = ev.origen === 'manual'
+            ? `<button type="button" onclick="eliminarVisitaManual('${ev.id}')" class="w-full py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-200 border border-rose-400/30 font-bold">Eliminar Visita</button>`
+            : '';
+
+        document.getElementById('det-contenido').innerHTML = `
+            <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1.5">
+                <p><strong class="text-white">Horario:</strong> <span class="font-mono text-teal-300">${ev.fecha} • ${ev.hora} hrs</span></p>
+                <p><strong class="text-white">Atención:</strong> ${ev.titulo}</p>
+                <p><strong class="text-white">Domicilio:</strong> ${ev.direccion}</p>
+                ${ev.notas ? `<p><strong class="text-white">Detalle:</strong> ${ev.notas}</p>` : ''}
+            </div>
+            <button type="button" onclick="abrirModuloPaciente('./hoja-enfermeria.html', '${ev.pacienteId}')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-teal-500 text-white font-bold shadow">
+                Abrir Hoja de Enfermería →
+            </button>
+            <button type="button" onclick="abrirModalVisitaEnCelda('${ev.fecha}', '${ev.hora}')" class="w-full py-2 rounded-xl bg-white/10 hover:bg-white/20 text-teal-200 border border-white/15 font-bold">
+                + Nueva visita en este horario
+            </button>
+            ${btnEliminar}
+        `;
+    }
+
+    function abrirModalVisita(fechaDefault = null, horaDefault = '10:00') {
+        poblarSelectoresPacientes();
+        document.getElementById('vis-fecha').value = fechaDefault || isoLocal(new Date());
+        document.getElementById('vis-hora').value = horaDefault || '10:00';
+        document.getElementById('modal-visita').classList.remove('hidden');
+    }
+
+    function abrirModalVisitaEnCelda(fecha, hora) {
+        abrirModalVisita(fecha, hora);
+    }
+
+    function cerrarModalVisita() {
+        document.getElementById('modal-visita').classList.add('hidden');
+    }
+
+    function guardarNuevaVisita(e) {
+        e.preventDefault();
+        window.appState = window.appState || {};
+        appState.agendaVisitas = Array.isArray(appState.agendaVisitas) ? appState.agendaVisitas : [];
+        appState.agendaVisitas.push({
+            id: 'VIS-' + Date.now(),
+            pacienteId: document.getElementById('vis-paciente').value,
+            fecha: document.getElementById('vis-fecha').value,
+            hora: document.getElementById('vis-hora').value,
+            tipo: document.getElementById('vis-tipo').value,
+            motivo: document.getElementById('vis-motivo').value.trim(),
+            notas: document.getElementById('vis-notas').value.trim()
+        });
+        guardarStorage();
+        e.target.reset();
+        cerrarModalVisita();
+        renderAgendaGrid();
+    }
+
+    function eliminarVisitaManual(id) {
+        if (!confirm('¿Eliminar esta visita agendada?')) return;
+        appState.agendaVisitas = (appState.agendaVisitas || []).filter(v => v.id !== id);
+        guardarStorage();
+        document.getElementById('det-titulo').innerText = 'Selecciona un bloque';
+        document.getElementById('det-contenido').innerHTML = '<p class="text-[11px] text-slate-400">Visita eliminada.</p>';
+        renderAgendaGrid();
+    }
+</script>
+</body>
+</html>
+ ,

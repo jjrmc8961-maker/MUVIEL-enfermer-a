@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MUVIEL • Registro y Sincronización de Perfiles y Agrupaciones</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="./muviel-core.js"></script>
+    <script>
+        if (window.MUVIEL_TAILWIND_CONFIG) {
+            tailwind.config = window.MUVIEL_TAILWIND_CONFIG;
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(203, 213, 225, 0.85);
+        }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #fff !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col">
+
+<!-- BARRA SUPERIOR -->
+<header class="bg-slate-900 text-white shadow-md sticky top-0 z-30 border-b border-white/10 no-print">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+        <div class="flex items-center gap-3">
+            <a href="./index.html" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition" title="Volver al Expediente">
+                <i class="fa-solid fa-arrow-left"></i>
+            </a>
+            <div>
+                <h1 class="font-extrabold text-sm sm:text-base leading-none tracking-wide">MUVIEL • Sincronización de Perfiles y Agrupaciones</h1>
+                <p id="hdr-sync-sub" class="text-[11px] text-emerald-200 mt-0.5">Módulo central de identidades • Enlace directo con index.html</p>
+            </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span id="badge-cloud-sync" class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block" title="Estado de sincronización"></span>
+            <button type="button" onclick="cambiarVista('registro')" id="btn-v-registro" class="px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold">
+                <i class="fa-solid fa-user-plus mr-1"></i> Alta / Edición
+            </button>
+            <button type="button" onclick="cambiarVista('directorio')" id="btn-v-directorio" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold">
+                <i class="fa-solid fa-address-book mr-1"></i> Directorio (<span id="cnt-perfiles">0</span>)
+            </button>
+            <button type="button" onclick="window.print()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold">
+                <i class="fa-solid fa-print mr-1"></i> Imprimir CV / Acuerdos
+            </button>
+            <a href="./index.html" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold">
+                Ir a index.html
+            </a>
+        </div>
+    </div>
+</header>
+
+<main class="max-w-7xl mx-auto w-full p-4 sm:p-6 flex-grow space-y-6 text-xs">
+
+    <!-- BANNER DE ESTADO SINCRONIZADO -->
+    <div class="glass-card p-4 rounded-2xl flex flex-wrap justify-between items-center gap-3 border-l-4 border-emerald-600">
+        <div>
+            <p class="text-[10px] font-bold uppercase text-slate-400">Perfil / Agrupación Activa para index.html</p>
+            <p id="lbl-activo-sync" class="font-extrabold text-sm text-slate-900">Ninguno seleccionado aún</p>
+        </div>
+        <div class="flex flex-wrap gap-2 no-print">
+            <button type="button" onclick="exportarJSONPerfiles()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold">
+                <i class="fa-solid fa-download mr-1"></i> Respaldo JSON
+            </button>
+            <button type="button" onclick="limpiarFormularioNuevo()" class="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold">
+                Nuevo Registro
+            </button>
+        </div>
+    </div>
+
+    <!-- VISTA 1: FORMULARIO UNIFICADO -->
+    <section id="vista-registro" class="space-y-6">
+        <div class="glass-card p-4 rounded-2xl flex flex-wrap justify-between items-center gap-3 border border-sky-200 bg-sky-50/50">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="font-extrabold text-slate-900">Modalidad de registro:</span>
+                <button type="button" id="btn-modo-agrupacion" onclick="cambiarModalidadRegistro('lider_agrupacion')" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-bold">
+                    1. Líder de Agrupación / Agencia
+                </button>
+                <button type="button" id="btn-modo-independiente" onclick="cambiarModalidadRegistro('independiente')" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-800 font-bold">
+                    2. Profesional Independiente (Expedientes)
+                </button>
+            </div>
+            <span id="lbl-modalidad-ayuda" class="text-[11px] text-slate-600 font-semibold">
+                Crea agrupación + perfil del líder.
+            </span>
+        </div>
+
+        <form id="form-perfil-completo" onsubmit="guardarRegistroCompleto(event)" class="space-y-6">
+
+            <!-- BLOQUE 1: AGRUPACIÓN -->
+            <div class="glass-card p-5 rounded-2xl shadow-xs space-y-4">
+                <div class="border-b border-slate-200 pb-2.5 flex flex-wrap justify-between items-center gap-2">
+                    <div>
+                        <h2 class="font-extrabold text-slate-900 text-sm">1. Datos de la Agrupación, Agencia o Persona Moral</h2>
+                        <p class="text-slate-500">Si aún no cuenta con RFC puede operar de forma provisional, pero se mostrará orientación de formalización.</p>
+                    </div>
+                    <span id="badge-estatus-legal" class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 font-bold text-[10px]">Pendiente de RFC</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div class="lg:col-span-2">
+                        <label class="font-bold text-slate-700 block mb-1">Nombre de la Agrupación / Razón Social *</label>
+                        <input type="text" id="ag-nombre" required placeholder="Ej. MUVIEL Cuidados Continuos" class="w-full p-2.5 border rounded-xl bg-white font-semibold">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Estatus Legal *</label>
+                        <select id="ag-estatus" onchange="toggleCamposConstitucion()" class="w-full p-2.5 border rounded-xl bg-white font-bold">
+                            <option value="no_constituida">No constituida (en proceso)</option>
+                            <option value="constituida">Constituida formalmente</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Zona / Cobertura</label>
+                        <input type="text" id="ag-zona" value="Xalapa y Coatepec, Ver." class="w-full p-2.5 border rounded-xl bg-white">
+                    </div>
+                </div>
+
+                <div id="bloque-datos-fiscales" class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">RFC (Agrupación / Moral)</label>
+                        <input type="text" id="ag-rfc" maxlength="13" oninput="this.value=this.value.toUpperCase(); actualizarBadgeLegal();" placeholder="Ej. MCC260101XX0" class="w-full p-2 border rounded-xl bg-white font-mono uppercase">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Figura Jurídica / Tipo de Actividad</label>
+                        <select id="ag-figura" onchange="toggleFiguraOtra()" class="w-full p-2 border rounded-xl bg-white font-semibold">
+                            <option value="">Selecciona o consulta guía...</option>
+                            <option value="Sociedad Civil (S.C.)">Sociedad Civil (S.C.)</option>
+                            <option value="Asociación Civil (A.C.)">Asociación Civil (A.C.)</option>
+                            <option value="Sociedad por Acciones Simplificada (S.A.S.)">Sociedad por Acciones Simplificada (S.A.S.)</option>
+                            <option value="Sociedad de Responsabilidad Limitada (S. de R.L.)">Sociedad de Responsabilidad Limitada (S. de R.L.)</option>
+                            <option value="Sociedad Anónima (S.A. de C.V.)">Sociedad Anónima (S.A. de C.V.)</option>
+                            <option value="Persona Física con Actividad Empresarial / RESICO">Persona Física / RESICO</option>
+                            <option value="Otra">Otra</option>
+                        </select>
+                    </div>
+                    <div id="wrap-figura-otra" class="hidden">
+                        <label class="font-bold text-slate-700 block mb-1">Especificar Otra Figura</label>
+                        <input type="text" id="ag-figura-otra" placeholder="Ej. Cooperativa, Colegio..." class="w-full p-2 border rounded-xl bg-white">
+                    </div>
+                </div>
+
+                <div id="aviso-no-constituida" class="p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 space-y-2.5">
+                    <div class="flex items-start gap-2.5">
+                        <i class="fa-solid fa-triangle-exclamation text-amber-600 text-base mt-0.5"></i>
+                        <div class="space-y-1">
+                            <p class="font-extrabold text-xs">Importancia de contar con RFC y formalización</p>
+                            <p class="text-[11px] leading-relaxed">
+                                Puedes registrar y operar de manera provisional, pero formalizarte facilita facturación, convenios institucionales, contratos y delimitación de responsabilidades. <strong>MUVIEL no constituye sociedades ni sustituye asesoría legal, fiscal o notarial</strong>; la siguiente guía es únicamente informativa.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-[11px] bg-white rounded-xl overflow-hidden border border-amber-200">
+                            <thead class="bg-amber-100/80 text-amber-950 font-bold">
+                                <tr>
+                                    <th class="p-2">Figura</th>
+                                    <th class="p-2">Giro / Enfoque</th>
+                                    <th class="p-2">Orientación general para constituir</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-amber-100">
+                                <tr><td class="p-2 font-bold">S.C.</td><td class="p-2">Servicios profesionales de salud / agencias</td><td class="p-2">Acta constitutiva ante notario + alta RFC en SAT.</td></tr>
+                                <tr><td class="p-2 font-bold">S.A.S.</td><td class="p-2">Agencia pequeña / facturación ágil</td><td class="p-2">Trámite digital en Secretaría de Economía + e.firma.</td></tr>
+                                <tr><td class="p-2 font-bold">A.C.</td><td class="p-2">Red gremial, capacitación o asistencia sin fines de lucro</td><td class="p-2">Estatutos sociales ante notario + RFC / donataria si aplica.</td></tr>
+                                <tr><td class="p-2 font-bold">S. de R.L. / S.A.</td><td class="p-2">Operación comercial, insumos o expansión</td><td class="p-2">Escritura pública, registro mercantil y obligaciones fiscales.</td></tr>
+                                <tr><td class="p-2 font-bold">RESICO / P. Física</td><td class="p-2">Coordinación independiente inicial</td><td class="p-2">Inscripción directa en SAT con actividad de enfermería.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BLOQUE 2: PERFIL DEL LÍDER -->
+            <div class="glass-card p-5 rounded-2xl shadow-xs space-y-4">
+                <div class="border-b border-slate-200 pb-2.5">
+                    <h2 class="font-extrabold text-slate-900 text-sm">2. Perfil del Líder / Responsable (Persona Física y CV)</h2>
+                    <p class="text-slate-500">Se crea automáticamente junto con la agrupación o como expediente individual para conformar su currículum profesional.</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                    <div class="lg:col-span-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3">
+                        <div class="flex flex-col items-center">
+                            <img id="preview-foto" src="" alt="Foto perfil" class="hidden w-24 h-24 rounded-2xl object-cover border-2 border-emerald-500 mb-2">
+                            <div id="placeholder-foto" class="w-24 h-24 rounded-2xl bg-slate-200 text-slate-500 flex items-center justify-center text-2xl mb-2">
+                                <i class="fa-solid fa-user-nurse"></i>
+                            </div>
+                            <label class="w-full cursor-pointer text-center py-1.5 px-2 rounded-lg bg-slate-800 text-white font-bold text-[10px]">
+                                Fotografía de Perfil
+                                <input type="file" id="lid-foto-file" accept="image/*" onchange="previsualizarArchivo('lid-foto-file','preview-foto','placeholder-foto','lid-foto-nombre')" class="hidden">
+                            </label>
+                            <span id="lid-foto-nombre" class="text-[10px] text-slate-500 mt-1 truncate max-w-full">Sin archivo</span>
+                        </div>
+
+                        <div class="border-t pt-2.5">
+                            <label class="w-full cursor-pointer block text-center py-1.5 px-2 rounded-lg bg-sky-700 text-white font-bold text-[10px]">
+                                Identificación (INE)
+                                <input type="file" id="lid-ine-file" accept="image/*,.pdf" onchange="previsualizarINE()" class="hidden">
+                            </label>
+                            <p id="lid-ine-nombre" class="text-[10px] text-slate-500 mt-1 text-center truncate">Sin INE cargada</p>
+                            <img id="preview-ine" src="" alt="INE" class="hidden mt-2 w-full h-24 object-cover rounded-lg border">
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-9 space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            <div class="lg:col-span-2">
+                                <label class="font-bold text-slate-700 block mb-1">Nombre Completo *</label>
+                                <input type="text" id="lid-nombre" required placeholder="Ej. Juan José Rafael Mújica Cruz" class="w-full p-2 border rounded-xl bg-white font-semibold">
+                            </div>
+                            <div>
+                                <label class="font-bold text-slate-700 block mb-1">Fecha de Nacimiento *</label>
+                                <input type="date" id="lid-fnac" required class="w-full p-2 border rounded-xl bg-white font-mono">
+                            </div>
+                            <div>
+                                <label class="font-bold text-slate-700 block mb-1">RFC (Persona Física) *</label>
+                                <input type="text" id="lid-rfc" required maxlength="13" oninput="this.value=this.value.toUpperCase()" placeholder="RFC 13 caracteres" class="w-full p-2 border rounded-xl bg-white font-mono uppercase">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="font-bold text-slate-700 block mb-1">Cédula Profesional Base *</label>
+                                <input type="text" id="lid-cedula-base" required placeholder="Ej. 8565853" class="w-full p-2 border rounded-xl bg-white font-mono">
+                            </div>
+                            <div>
+                                <label class="font-bold text-slate-700 block mb-1">Teléfono / WhatsApp *</label>
+                                <input type="tel" id="lid-tel" required placeholder="Ej. 228 133 5581" class="w-full p-2 border rounded-xl bg-white font-mono">
+                            </div>
+                            <div>
+                                <label class="font-bold text-slate-700 block mb-1">Correo Electrónico</label>
+                                <input type="email" id="lid-email" placeholder="correo@ejemplo.com" class="w-full p-2 border rounded-xl bg-white">
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-slate-800">Cédulas de Especialidad / Posgrado</span>
+                                <button type="button" onclick="agregarCedulaEspecialidad()" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[10px]">
+                                    + Agregar Cédula
+                                </button>
+                            </div>
+                            <div id="lista-cedulas-esp" class="space-y-2"></div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="font-bold text-slate-700 block mb-1">Formación Académica y Grado</label>
+                                <textarea id="lid-formacion" rows="2" placeholder="Licenciatura, posgrados, maestrías o diplomados..." class="w-full p-2 border rounded-xl bg-white"></textarea>
+                            </div>
+                            <div>
+                                <label class="font-bold text-slate-700 block mb-1">Trayectoria / Experiencia (CV)</label>
+                                <textarea id="lid-experiencia" rows="2" placeholder="Hospitales, cuidados domiciliarios, docencia, años de experiencia..." class="w-full p-2 border rounded-xl bg-white"></textarea>
+                            </div>
+                            <div>
+                                <label class="font-bold text-slate-700 block mb-1">Cursos y Certificaciones Acreditadas</label>
+                                <textarea id="lid-cursos" rows="2" placeholder="SVB/BLS, oncología, NOM-022, calidad, heridas..." class="w-full p-2 border rounded-xl bg-white"></textarea>
+                            </div>
+                            <div>
+                                <label class="font-bold text-slate-700 block mb-1">Competencias Avaladas e Idiomas</label>
+                                <textarea id="lid-competencias" rows="2" placeholder="Acceso vascular, quimioterapia, auditoría, español/inglés..." class="w-full p-2 border rounded-xl bg-white"></textarea>
+                            </div>
+                        </div>
+
+                        <div class="bg-emerald-50/60 p-3.5 rounded-xl border border-emerald-200 space-y-2.5">
+                            <p class="font-bold text-emerald-950">Disponibilidad del Líder / Profesional (Días y Horarios)</p>
+                            <div class="flex flex-wrap gap-2">
+                                <label class="px-2.5 py-1 rounded-lg bg-white border cursor-pointer"><input type="checkbox" class="dia-disp mr-1" value="Lun"> Lun</label>
+                                <label class="px-2.5 py-1 rounded-lg bg-white border cursor-pointer"><input type="checkbox" class="dia-disp mr-1" value="Mar"> Mar</label>
+                                <label class="px-2.5 py-1 rounded-lg bg-white border cursor-pointer"><input type="checkbox" class="dia-disp mr-1" value="Mié"> Mié</label>
+                                <label class="px-2.5 py-1 rounded-lg bg-white border cursor-pointer"><input type="checkbox" class="dia-disp mr-1" value="Jue"> Jue</label>
+                                <label class="px-2.5 py-1 rounded-lg bg-white border cursor-pointer"><input type="checkbox" class="dia-disp mr-1" value="Vie"> Vie</label>
+                                <label class="px-2.5 py-1 rounded-lg bg-white border cursor-pointer"><input type="checkbox" class="dia-disp mr-1" value="Sáb"> Sáb</label>
+                                <label class="px-2.5 py-1 rounded-lg bg-white border cursor-pointer"><input type="checkbox" class="dia-disp mr-1" value="Dom"> Dom</label>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <input type="text" id="lid-horarios" placeholder="Franjas horarias (ej. 07:00-14:00, 14:00-21:00)" class="p-2 border rounded-lg bg-white">
+                                <select id="lid-turno-pref" class="p-2 border rounded-lg bg-white font-semibold">
+                                    <option value="Mixto / Flexible">Turno Mixto / Flexible</option>
+                                    <option value="Matutino">Matutino</option>
+                                    <option value="Vespertino">Vespertino</option>
+                                    <option value="Nocturno">Nocturno</option>
+                                    <option value="Jornada 24h">Jornada 24h</option>
+                                </select>
+                                <input type="text" id="lid-notas-disp" placeholder="Notas de traslado (vehículo, moto, etc.)" class="p-2 border rounded-lg bg-white">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BLOQUE 3: PERSONAL INTEGRANTE -->
+            <div class="glass-card p-5 rounded-2xl shadow-xs space-y-4">
+                <div class="flex flex-wrap justify-between items-center border-b border-slate-200 pb-2.5 gap-2">
+                    <div>
+                        <h2 class="font-extrabold text-slate-900 text-sm">3. Personal Integrante por Categoría</h2>
+                        <p class="text-slate-500">Cuidadores/auxiliares (sin exigir cédula), enfermeros generales y especialistas/posgrado.</p>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-slate-900 text-white font-mono font-bold">Total Personal: <span id="cnt-personal-total">0</span></span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 bg-slate-50 p-3.5 rounded-xl border">
+                    <select id="per-cat" onchange="toggleCamposPersonal()" class="p-2 border rounded-xl bg-white font-bold">
+                        <option value="cuidador">Cuidador / Auxiliar</option>
+                        <option value="general">Enfermero General</option>
+                        <option value="especialista">Especialista / Posgrado</option>
+                    </select>
+                    <input type="text" id="per-nombre" placeholder="Nombre completo *" class="lg:col-span-2 p-2 border rounded-xl bg-white">
+                    <input type="text" id="per-rfc" maxlength="13" oninput="this.value=this.value.toUpperCase()" placeholder="RFC (req. General/Esp.)" class="p-2 border rounded-xl bg-white font-mono uppercase">
+                    <input type="text" id="per-cedula" placeholder="Cédula base" class="p-2 border rounded-xl bg-white font-mono">
+                    <button type="button" onclick="agregarIntegrante()" class="py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold">+ Agregar</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <input type="text" id="per-ced-esp" placeholder="Cédula especialidad (si aplica)" class="p-2 border rounded-xl bg-white font-mono">
+                    <input type="text" id="per-disp" placeholder="Disponibilidad (días / turno)" class="p-2 border rounded-xl bg-white">
+                    <input type="text" id="per-cursos" placeholder="Cursos / competencias acreditadas" class="p-2 border rounded-xl bg-white">
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="p-3 rounded-xl bg-amber-50/50 border border-amber-200 space-y-2">
+                        <h3 class="font-extrabold text-amber-950">Cuidadores / Auxiliares (<span id="cnt-cuidador">0</span>)</h3>
+                        <div id="list-cuidador" class="space-y-1.5"></div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-sky-50/50 border border-sky-200 space-y-2">
+                        <h3 class="font-extrabold text-sky-950">Enfermeros Generales (<span id="cnt-general">0</span>)</h3>
+                        <div id="list-general" class="space-y-1.5"></div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-emerald-50/50 border border-emerald-200 space-y-2">
+                        <h3 class="font-extrabold text-emerald-950">Especialistas / Posgrado (<span id="cnt-especialista">0</span>)</h3>
+                        <div id="list-especialista" class="space-y-1.5"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BLOQUE 4: CIERRE LEGAL -->
+            <div class="glass-card p-5 rounded-2xl shadow-xs space-y-4">
+                <div class="border-b border-slate-200 pb-2.5">
+                    <h2 class="font-extrabold text-slate-900 text-sm">4. Cartas, Contratos y Protección de Datos (Cierre Legal)</h2>
+                    <p class="text-slate-500">Aceptación obligatoria para el líder/profesional y plantilla base replicable al personal de la agrupación.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div class="p-3.5 rounded-xl bg-slate-50 border space-y-2">
+                        <p class="font-bold text-slate-900">Carta / Contrato de Confidencialidad</p>
+                        <p class="text-[11px] text-slate-600">Reserva estricta sobre expedientes clínicos, domicilios, datos sensibles y protocolos operativos de MUVIEL.</p>
+                        <label class="flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
+                            <input type="checkbox" id="legal-conf" required class="accent-emerald-600"> Acepto confidencialidad
+                        </label>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-slate-50 border space-y-2">
+                        <p class="font-bold text-slate-900">Prestación de Servicios</p>
+                        <p class="text-[11px] text-slate-600">Términos de coordinación asistencial, cumplimiento normativo y veracidad de cédulas y competencias.</p>
+                        <label class="flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
+                            <input type="checkbox" id="legal-serv" required class="accent-emerald-600"> Acepto prestación de servicios
+                        </label>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-slate-50 border space-y-2">
+                        <p class="font-bold text-slate-900">Protección de Datos en Posesión de Terceros</p>
+                        <p class="text-[11px] text-slate-600">Tratamiento recíproco y seguro de datos personales entre MUVIEL, la agrupación y el personal registrado.</p>
+                        <label class="flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
+                            <input type="checkbox" id="legal-datos" required class="accent-emerald-600"> Acepto protección de datos
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">PIN de Firma / Sello (opcional)</label>
+                        <input type="password" id="legal-pin" maxlength="6" placeholder="4 a 6 dígitos" class="w-full p-2 border rounded-xl bg-white font-mono">
+                    </div>
+                    <div class="sm:col-span-2 flex flex-wrap justify-end gap-2">
+                        <button type="submit" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow">
+                            <i class="fa-solid fa-check-double mr-1.5"></i> Guardar y Sincronizar con index.html
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <!-- VISTA 2: DIRECTORIO -->
+    <section id="vista-directorio" class="hidden space-y-4">
+        <div id="grid-directorio-perfiles" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+</main>
+
+<script>
+    const STORAGE_KEY_PERFILES = 'muviel_sincronizacion_perfiles_v1';
+    let estadoPerfiles = { registros: [], activoId: null };
+    let integrantesActuales = [];
+    let editandoId = null;
+    let archivosMeta = { fotoData: '', fotoNombre: '', ineData: '', ineNombre: '' };
+    let modalidadActual = 'lider_agrupacion';
+
+    function inicializarRegistroPerfiles() {
+        if (typeof verificarGuardiaPagina === 'function') verificarGuardiaPagina(false);
+        cargarEstadoPerfiles();
+        if (!document.querySelectorAll('#lista-cedulas-esp > div').length) agregarCedulaEspecialidad();
+        toggleCamposConstitucion();
+        toggleCamposPersonal();
+
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('ascender') === '1' && estadoPerfiles.activoId) {
+            promoverALiderDeAgrupacion(estadoPerfiles.activoId);
+        } else {
+            cambiarModalidadRegistro(modalidadActual);
+        }
+        renderTodo();
+        window.MUVIEL_CLOUD?.marcarEstado?.(navigator.onLine ? 'ok' : 'offline');
+        if (navigator.onLine) window.MUVIEL_CLOUD?.sincronizarPendientes?.();
+    }
+
+    window.addEventListener('DOMContentLoaded', inicializarRegistroPerfiles);
+    window.addEventListener('pageshow', () => {
+        if (typeof verificarGuardiaPagina === 'function') verificarGuardiaPagina(false);
+        cargarEstadoPerfiles();
+        renderTodo();
+        if (navigator.onLine) window.MUVIEL_CLOUD?.sincronizarPendientes?.();
+    });
+
+    function cargarEstadoPerfiles() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY_PERFILES);
+            if (raw) estadoPerfiles = JSON.parse(raw);
+        } catch (e) {
+            estadoPerfiles = { registros: [], activoId: null };
+        }
+        estadoPerfiles.registros = estadoPerfiles.registros || [];
+    }
+
+    function guardarEstadoPerfiles() {
+        localStorage.setItem(STORAGE_KEY_PERFILES, JSON.stringify(estadoPerfiles));
+        const activo = estadoPerfiles.registros.find(r => r.id === estadoPerfiles.activoId) || null;
+        window.MUVIEL_SYNC_PERFILES = {
+            key: STORAGE_KEY_PERFILES,
+            totalRegistros: estadoPerfiles.registros.length,
+            activo
+        };
+        try {
+            localStorage.setItem('muviel_perfil_activo_sync', JSON.stringify(activo));
+        } catch (e) {}
+        if (window.MUVIEL_CLOUD?.encolarYSincronizar) {
+            window.MUVIEL_CLOUD.encolarYSincronizar('estado_global');
+        }
+    }
+
+    function cambiarVista(vista) {
+        document.getElementById('vista-registro').classList.toggle('hidden', vista !== 'registro');
+        document.getElementById('vista-directorio').classList.toggle('hidden', vista !== 'directorio');
+        document.getElementById('btn-v-registro').className = vista === 'registro'
+            ? 'px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold'
+            : 'px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold';
+        document.getElementById('btn-v-directorio').className = vista === 'directorio'
+            ? 'px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold'
+            : 'px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold';
+        renderDirectorio();
+    }
+
+    function cambiarModalidadRegistro(modo) {
+        modalidadActual = modo;
+        const esAgrup = modo === 'lider_agrupacion';
+
+        const btnAgrup = document.getElementById('btn-modo-agrupacion');
+        const btnInd = document.getElementById('btn-modo-independiente');
+        if (btnAgrup) {
+            btnAgrup.className = esAgrup
+                ? 'px-3 py-1.5 rounded-xl bg-slate-900 text-white font-bold'
+                : 'px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-800 font-bold';
+        }
+        if (btnInd) {
+            btnInd.className = !esAgrup
+                ? 'px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold'
+                : 'px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-800 font-bold';
+        }
+
+        const secAgrup = document.getElementById('ag-nombre')?.closest('.glass-card');
+        const secPers = document.getElementById('cnt-personal-total')?.closest('.glass-card');
+        if (secAgrup) secAgrup.classList.toggle('hidden', !esAgrup);
+        if (secPers) secPers.classList.toggle('hidden', !esAgrup);
+
+        const agNombre = document.getElementById('ag-nombre');
+        if (agNombre) agNombre.required = esAgrup;
+
+        const agEstatus = document.getElementById('ag-estatus');
+        const agRfc = document.getElementById('ag-rfc');
+        if (agRfc) agRfc.required = esAgrup && agEstatus?.value === 'constituida';
+
+        const lblAyuda = document.getElementById('lbl-modalidad-ayuda');
+        if (lblAyuda) {
+            lblAyuda.innerText = esAgrup
+                ? 'Crea agrupación + perfil del líder.'
+                : 'Alta individual para expedientes propios; podrás ascender a Líder después.';
+        }
+    }
+
+    function toggleCamposConstitucion() {
+        const esConst = document.getElementById('ag-estatus').value === 'constituida';
+        document.getElementById('ag-rfc').required = modalidadActual === 'lider_agrupacion' && esConst;
+        document.getElementById('aviso-no-constituida').classList.toggle('hidden', esConst);
+        actualizarBadgeLegal();
+    }
+
+    function toggleFiguraOtra() {
+        const esOtra = document.getElementById('ag-figura').value === 'Otra';
+        document.getElementById('wrap-figura-otra').classList.toggle('hidden', !esOtra);
+    }
+
+    function actualizarBadgeLegal() {
+        const rfc = document.getElementById('ag-rfc').value.trim();
+        const badge = document.getElementById('badge-estatus-legal');
+        if (rfc.length >= 12) {
+            badge.className = 'px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 font-bold text-[10px]';
+            badge.innerText = `RFC Registrado (${rfc})`;
+        } else {
+            badge.className = 'px-3 py-1 rounded-full bg-amber-100 text-amber-900 font-bold text-[10px]';
+            badge.innerText = 'Sin RFC (Operación provisional)';
+        }
+    }
+
+    function agregarCedulaEspecialidad(esp = '', ced = '') {
+        const cont = document.getElementById('lista-cedulas-esp');
+        const row = document.createElement('div');
+        row.className = 'grid grid-cols-1 sm:grid-cols-12 gap-2';
+        row.innerHTML = `
+            <input type="text" value="${esp}" placeholder="Especialidad (ej. Enfermería Quirúrgica)" class="sm:col-span-7 p-2 border rounded-lg bg-white ced-esp-area">
+            <input type="text" value="${ced}" placeholder="Núm. cédula" class="sm:col-span-4 p-2 border rounded-lg bg-white font-mono ced-esp-num">
+            <button type="button" onclick="this.parentElement.remove()" class="sm:col-span-1 p-2 rounded-lg bg-rose-100 text-rose-700 font-bold">✕</button>
+        `;
+        cont.appendChild(row);
+    }
+
+    function previsualizarArchivo(inputId, imgId, phId, lblId) {
+        const file = document.getElementById(inputId).files?.[0];
+        if (!file) return;
+        document.getElementById(lblId).innerText = file.name;
+        const reader = new FileReader();
+        reader.onload = e => {
+            const img = document.getElementById(imgId);
+            img.src = e.target.result;
+            img.classList.remove('hidden');
+            document.getElementById(phId)?.classList.add('hidden');
+            archivosMeta.fotoData = e.target.result;
+            archivosMeta.fotoNombre = file.name;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function previsualizarINE() {
+        const file = document.getElementById('lid-ine-file').files?.[0];
+        if (!file) return;
+        archivosMeta.ineNombre = file.name;
+        document.getElementById('lid-ine-nombre').innerText = file.name;
+        if (file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = e => {
+                const img = document.getElementById('preview-ine');
+                img.src = e.target.result;
+                img.classList.remove('hidden');
+                archivosMeta.ineData = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+
+    function toggleCamposPersonal() {
+        const cat = document.getElementById('per-cat').value;
+        const reqCed = cat !== 'cuidador';
+        document.getElementById('per-cedula').placeholder = reqCed ? 'Cédula base *' : 'Cédula (no requerida)';
+        document.getElementById('per-rfc').placeholder = reqCed ? 'RFC (req. General/Esp.)' : 'RFC (opcional)';
+    }
+
+    function agregarIntegrante() {
+        const cat = document.getElementById('per-cat').value;
+        const nombre = document.getElementById('per-nombre').value.trim();
+        const rfc = document.getElementById('per-rfc').value.trim().toUpperCase();
+        const cedula = document.getElementById('per-cedula').value.trim();
+        if (!nombre) return alert('Ingresa el nombre completo del integrante.');
+        if (cat !== 'cuidador' && !cedula) return alert('Para enfermero general o especialista se requiere cédula profesional.');
+
+        integrantesActuales.push({
+            id: 'PER-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            categoria: cat,
+            nombre,
+            rfc,
+            cedula,
+            cedulaEspecialidad: document.getElementById('per-ced-esp').value.trim(),
+            disponibilidad: document.getElementById('per-disp').value.trim(),
+            cursos: document.getElementById('per-cursos').value.trim()
+        });
+
+        document.getElementById('per-nombre').value = '';
+        document.getElementById('per-rfc').value = '';
+        document.getElementById('per-cedula').value = '';
+        document.getElementById('per-ced-esp').value = '';
+        renderIntegrantes();
+    }
+
+    function eliminarIntegrante(id) {
+        integrantesActuales = integrantesActuales.filter(x => x.id !== id);
+        renderIntegrantes();
+    }
+
+    function renderIntegrantes() {
+        ['cuidador', 'general', 'especialista'].forEach(cat => {
+            const items = integrantesActuales.filter(x => x.categoria === cat);
+            document.getElementById(`cnt-${cat}`).innerText = items.length;
+            document.getElementById(`list-${cat}`).innerHTML = items.length
+                ? items.map(i => `
+                    <div class="p-2 rounded-lg bg-white border flex justify-between items-start gap-2">
+                        <div>
+                            <p class="font-bold text-slate-900">${i.nombre}</p>
+                            <p class="text-[10px] text-slate-500">${i.cedula ? `Céd: ${i.cedula}` : 'Sin cédula (cuidador)'} ${i.rfc ? `• RFC: ${i.rfc}` : ''}</p>
+                        </div>
+                        <button type="button" onclick="eliminarIntegrante('${i.id}')" class="text-rose-600 font-bold">✕</button>
+                    </div>
+                `).join('')
+                : '<p class="text-[10px] text-slate-400 italic">Sin integrantes en esta categoría.</p>';
+        });
+        document.getElementById('cnt-personal-total').innerText = integrantesActuales.length;
+    }
+
+    function promoverALiderDeAgrupacion(id) {
+        const r = estadoPerfiles.registros.find(x => x.id === id);
+        if (!r) return;
+
+        editarRegistro(id);
+        cambiarModalidadRegistro('lider_agrupacion');
+        editandoId = null;
+
+        const nombreLider = r.lider?.nombre || 'Profesional';
+        const agNombre = document.getElementById('ag-nombre');
+        if (agNombre && (!agNombre.value.trim() || agNombre.value.includes('(Independiente)'))) {
+            agNombre.value = `Agrupación ${nombreLider}`;
+        }
+
+        const form = document.getElementById('form-perfil-completo');
+        if (form) {
+            form.dataset.origenIndependienteId = r.id;
+            form.dataset.fechaAscenso = new Date().toISOString();
+        }
+
+        const agEstatus = document.getElementById('ag-estatus');
+        if (agEstatus) agEstatus.value = 'no_constituida';
+        toggleCamposConstitucion();
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        alert(`Perfil de ${nombreLider} cargado para promoverlo a Líder de Agrupación. Completa los datos de tu agrupación y guarda.`);
+    }
+
+    async function guardarRegistroCompleto(e) {
+        e.preventDefault();
+        const cedulasEsp = Array.from(document.querySelectorAll('#lista-cedulas-esp > div')).map(row => ({
+            especialidad: row.querySelector('.ced-esp-area')?.value.trim() || '',
+            cedula: row.querySelector('.ced-esp-num')?.value.trim() || ''
+        })).filter(x => x.especialidad || x.cedula);
+
+        const dias = Array.from(document.querySelectorAll('.dia-disp:checked')).map(cb => cb.value);
+        const figuraSel = document.getElementById('ag-figura').value;
+        const figuraFinal = figuraSel === 'Otra'
+            ? (document.getElementById('ag-figura-otra').value.trim() || 'Otra')
+            : figuraSel;
+
+        const liderNombre = document.getElementById('lid-nombre').value.trim();
+        const nombreAgrup = modalidadActual === 'independiente'
+            ? (document.getElementById('ag-nombre').value.trim() || `${liderNombre} (Independiente)`)
+            : document.getElementById('ag-nombre').value.trim();
+
+        const formEl = document.getElementById('form-perfil-completo');
+        const origenIndId = formEl?.dataset?.origenIndependienteId || '';
+        const fechaAscenso = formEl?.dataset?.fechaAscenso || '';
+
+        const idReg = editandoId || ('AGR-' + Date.now());
+        const registro = {
+            id: idReg,
+            modalidad: modalidadActual,
+            ascenso: origenIndId
+                ? {
+                    promovidoDesdeIndependiente: true,
+                    perfilOrigenId: origenIndId,
+                    fechaAscenso
+                }
+                : null,
+            actualizadoEn: new Date().toLocaleString('es-MX'),
+            agrupacion: {
+                nombre: nombreAgrup,
+                estatus: modalidadActual === 'independiente' ? 'no_constituida' : document.getElementById('ag-estatus').value,
+                rfc: document.getElementById('ag-rfc').value.trim().toUpperCase(),
+                figuraJuridica: figuraFinal,
+                zona: document.getElementById('ag-zona').value.trim()
+            },
+            lider: {
+                nombre: liderNombre,
+                fechaNacimiento: document.getElementById('lid-fnac').value,
+                rfc: document.getElementById('lid-rfc').value.trim().toUpperCase(),
+                cedulaBase: document.getElementById('lid-cedula-base').value.trim(),
+                cedulasEspecialidad: cedulasEsp,
+                telefono: document.getElementById('lid-tel').value.trim(),
+                email: document.getElementById('lid-email').value.trim(),
+                formacion: document.getElementById('lid-formacion').value.trim(),
+                experiencia: document.getElementById('lid-experiencia').value.trim(),
+                cursos: document.getElementById('lid-cursos').value.trim(),
+                competencias: document.getElementById('lid-competencias').value.trim(),
+                disponibilidad: {
+                    dias,
+                    horarios: document.getElementById('lid-horarios').value.trim(),
+                    turnoPreferido: document.getElementById('lid-turno-pref').value,
+                    notas: document.getElementById('lid-notas-disp').value.trim()
+                },
+                fotoNombre: archivosMeta.fotoNombre,
+                ineNombre: archivosMeta.ineNombre
+            },
+            personal: modalidadActual === 'independiente' ? [] : integrantesActuales.slice(),
+            legal: {
+                confidencialidad: document.getElementById('legal-conf').checked,
+                prestacionServicios: document.getElementById('legal-serv').checked,
+                proteccionDatosTerceros: document.getElementById('legal-datos').checked,
+                fechaAceptacion: new Date().toISOString()
+            }
+        };
+
+        const idx = estadoPerfiles.registros.findIndex(r => r.id === idReg);
+        if (idx >= 0) estadoPerfiles.registros[idx] = registro;
+        else estadoPerfiles.registros.unshift(registro);
+        estadoPerfiles.activoId = idReg;
+
+        guardarEstadoPerfiles();
+        if (formEl) {
+            delete formEl.dataset.origenIndependienteId;
+            delete formEl.dataset.fechaAscenso;
+        }
+        editandoId = idReg;
+        renderTodo();
+        alert(`✅ ${modalidadActual === 'independiente' ? 'Perfil profesional' : 'Agrupación "' + registro.agrupacion.nombre + '"'} sincronizado para index.html.`);
+    }
+
+    function activarRegistro(id) {
+        estadoPerfiles.activoId = id;
+        guardarEstadoPerfiles();
+        renderTodo();
+    }
+
+    function editarRegistro(id) {
+        const r = estadoPerfiles.registros.find(x => x.id === id);
+        if (!r) return;
+        editandoId = r.id;
+        cambiarModalidadRegistro(r.modalidad || 'lider_agrupacion');
+
+        document.getElementById('ag-nombre').value = r.agrupacion.nombre || '';
+        document.getElementById('ag-estatus').value = r.agrupacion.estatus || 'no_constituida';
+        document.getElementById('ag-rfc').value = r.agrupacion.rfc || '';
+        document.getElementById('ag-zona').value = r.agrupacion.zona || '';
+        document.getElementById('lid-nombre').value = r.lider.nombre || '';
+        document.getElementById('lid-fnac').value = r.lider.fechaNacimiento || '';
+        document.getElementById('lid-rfc').value = r.lider.rfc || '';
+        document.getElementById('lid-cedula-base').value = r.lider.cedulaBase || '';
+        document.getElementById('lid-tel').value = r.lider.telefono || '';
+        document.getElementById('lid-email').value = r.lider.email || '';
+        document.getElementById('lid-formacion').value = r.lider.formacion || '';
+        document.getElementById('lid-experiencia').value = r.lider.experiencia || '';
+        document.getElementById('lid-cursos').value = r.lider.cursos || '';
+        document.getElementById('lid-competencias').value = r.lider.competencias || '';
+        document.getElementById('lid-horarios').value = r.lider.disponibilidad?.horarios || '';
+        document.getElementById('lid-turno-pref').value = r.lider.disponibilidad?.turnoPreferido || 'Mixto / Flexible';
+        document.getElementById('lid-notas-disp').value = r.lider.disponibilidad?.notas || '';
+
+        const diasSet = new Set(r.lider.disponibilidad?.dias || []);
+        document.querySelectorAll('.dia-disp').forEach(cb => { cb.checked = diasSet.has(cb.value); });
+
+        const contCed = document.getElementById('lista-cedulas-esp');
+        contCed.innerHTML = '';
+        (r.lider.cedulasEspecialidad || []).forEach(c => agregarCedulaEspecialidad(c.especialidad, c.cedula));
+        if (!contCed.children.length) agregarCedulaEspecialidad();
+
+        integrantesActuales = (r.personal || []).slice();
+        toggleCamposConstitucion();
+        renderIntegrantes();
+        cambiarVista('registro');
+    }
+
+    function limpiarFormularioNuevo() {
+        editandoId = null;
+        integrantesActuales = [];
+        archivosMeta = { fotoData: '', fotoNombre: '', ineData: '', ineNombre: '' };
+        const formEl = document.getElementById('form-perfil-completo');
+        if (formEl) {
+            delete formEl.dataset.origenIndependienteId;
+            delete formEl.dataset.fechaAscenso;
+            formEl.reset();
+        }
+        document.getElementById('lista-cedulas-esp').innerHTML = '';
+        agregarCedulaEspecialidad();
+        toggleCamposConstitucion();
+        cambiarModalidadRegistro('lider_agrupacion');
+        renderIntegrantes();
+    }
+
+    function exportarJSONPerfiles() {
+        const blob = new Blob([JSON.stringify(estadoPerfiles, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `muviel-perfiles-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    function renderDirectorio() {
+        const cont = document.getElementById('grid-directorio-perfiles');
+        if (!estadoPerfiles.registros.length) {
+            cont.innerHTML = '<div class="col-span-full glass-card p-6 rounded-2xl text-center text-slate-400">No hay agrupaciones o perfiles registrados aún.</div>';
+            return;
+        }
+        cont.innerHTML = estadoPerfiles.registros.map(r => {
+            const esActivo = r.id === estadoPerfiles.activoId;
+            const esIndependiente = r.modalidad === 'independiente';
+            const tieneRFC = Boolean(r.agrupacion.rfc);
+            const etiquetaModalidad = esIndependiente ? 'Independiente (Expedientes)' : 'Agrupación / Líder';
+            return `
+                <div class="glass-card p-4 rounded-2xl space-y-2 ${esActivo ? 'ring-2 ring-emerald-500' : ''}">
+                    <div class="flex justify-between items-start gap-2">
+                        <div>
+                            <h3 class="font-extrabold text-sm text-slate-900">${r.agrupacion.nombre}</h3>
+                            <p class="text-[11px] text-slate-600">Líder / Titular: <strong>${r.lider.nombre}</strong> • Céd. ${r.lider.cedulaBase}</p>
+                            <p class="text-[10px] text-sky-700 font-bold mt-0.5">${etiquetaModalidad}${r.ascenso?.promovidoDesdeIndependiente ? ' • Ascendido' : ''}</p>
+                        </div>
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${tieneRFC ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}">
+                            ${tieneRFC ? r.agrupacion.rfc : 'Sin RFC'}
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Figura: ${r.agrupacion.figuraJuridica || 'Provisional'} • Personal: ${(r.personal || []).length}</p>
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        <button type="button" onclick="activarRegistro('${r.id}')" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[10px]">
+                            ${esActivo ? '✓ Activo en index.html' : 'Activar en index.html'}
+                        </button>
+                        <button type="button" onclick="editarRegistro('${r.id}')" class="px-3 py-1 rounded-lg bg-slate-800 text-white font-bold text-[10px]">Editar</button>
+                        ${esIndependiente
+                            ? `<button type="button" onclick="promoverALiderDeAgrupacion('${r.id}')" class="px-3 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold text-[10px]">Convertir en Líder</button>`
+                            : ''}
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function renderTodo() {
+        document.getElementById('cnt-perfiles').innerText = estadoPerfiles.registros.length;
+        const activo = estadoPerfiles.registros.find(r => r.id === estadoPerfiles.activoId);
+        document.getElementById('lbl-activo-sync').innerText = activo
+            ? `${activo.agrupacion.nombre} (${activo.modalidad === 'independiente' ? 'Independiente' : 'Agrupación'}) — Titular: ${activo.lider.nombre} (${(activo.personal || []).length} integrantes)`
+            : 'Ninguno seleccionado aún';
+        renderIntegrantes();
+        renderDirectorio();
+    }
+</script>
+</body>
+</html>

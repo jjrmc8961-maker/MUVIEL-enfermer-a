@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MUVIEL • VDM · Vigilancia Domiciliaria y Epidemiología</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="./muviel-core.js"></script>
+    <script>
+        if (window.MUVIEL_TAILWIND_CONFIG) tailwind.config = window.MUVIEL_TAILWIND_CONFIG;
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white !important; }
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid rgba(203, 213, 225, 0.9);
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col text-xs">
+
+    <header class="bg-slate-900 text-white px-4 py-3 shadow-md sticky top-0 z-30 no-print">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <a href="./index.html?vista=tablero" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg font-bold border border-slate-700">
+                    ← Consola
+                </a>
+                <a href="./cateteres.html" class="bg-slate-800 hover:bg-slate-700 text-teal-300 px-3 py-1.5 rounded-lg font-bold border border-slate-700">
+                    Catéteres Casa
+                </a>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded uppercase">VDM</span>
+                        <h1 class="text-sm sm:text-base font-black tracking-tight">Vigilancia Domiciliaria MUVIEL</h1>
+                    </div>
+                    <p id="vdm-subtitulo-pac" class="text-[11px] text-slate-400 font-semibold">Xalapa y Coatepec · Paciente: ---</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="badge-cloud-sync" class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block" title="Estado de sincronización"></span>
+                <button type="button" onclick="exportarVDMCSV()" class="bg-emerald-700 hover:bg-emerald-600 text-white font-bold px-3 py-1.5 rounded-lg">
+                    CSV VDM
+                </button>
+                <button type="button" onclick="window.print()" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-3 py-1.5 rounded-lg">
+                    Imprimir
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-5 flex-1">
+
+        <!-- KPIs DE VIGILANCIA EN CASA -->
+        <section class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div class="glass-card rounded-2xl p-4">
+                <p class="text-[10px] font-extrabold text-slate-500 uppercase">Eventos Activos</p>
+                <p id="kpi-vdm-activos" class="text-2xl font-black text-slate-900 mt-1 font-mono">0</p>
+                <p class="text-[10px] text-slate-500">En observación domiciliaria</p>
+            </div>
+            <div class="glass-card rounded-2xl p-4 border-amber-300">
+                <p class="text-[10px] font-extrabold text-amber-700 uppercase">Precauciones Especiales</p>
+                <p id="kpi-vdm-aislamiento" class="text-2xl font-black text-amber-700 mt-1 font-mono">0</p>
+                <p class="text-[10px] text-amber-600">Contacto / gotas / heridas</p>
+            </div>
+            <div class="glass-card rounded-2xl p-4 border-rose-300">
+                <p class="text-[10px] font-extrabold text-rose-700 uppercase">Centinela / Escalación</p>
+                <p id="kpi-vdm-alerta" class="text-2xl font-black text-rose-700 mt-1 font-mono">0</p>
+                <p class="text-[10px] text-rose-600">Requiere enlace médico</p>
+            </div>
+            <div class="glass-card rounded-2xl p-4 border-emerald-300">
+                <p class="text-[10px] font-extrabold text-emerald-700 uppercase">Cerrados / Resueltos</p>
+                <p id="kpi-vdm-resueltos" class="text-2xl font-black text-emerald-700 mt-1 font-mono">0</p>
+                <p class="text-[10px] text-emerald-600">Sin brote secundario</p>
+            </div>
+        </section>
+
+        <!-- FORMULARIO DE NOTIFICACIÓN VDM -->
+        <section class="glass-card rounded-2xl p-5 space-y-4 no-print">
+            <div class="flex flex-wrap justify-between items-center border-b border-slate-200 pb-2.5 gap-2">
+                <div>
+                    <h2 class="text-sm font-black text-slate-900 uppercase">Registrar Evento / Vigilancia en Domicilio</h2>
+                    <p class="text-[11px] text-slate-500">Seguimiento de infecciones asociadas a dispositivo, heridas, fiebre o contactos en casa.</p>
+                </div>
+                <button type="button" onclick="cargarPacienteActivoVDM()" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 font-bold text-[11px]">
+                    ↻ Tomar Paciente Activo
+                </button>
+            </div>
+
+            <form onsubmit="guardarEventoVDM(event)" class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Paciente *</label>
+                        <input type="text" id="vdm-paciente" required class="w-full p-2.5 border rounded-xl bg-white">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Folio / Zona *</label>
+                        <input type="text" id="vdm-zona" required placeholder="PAT-... · Xalapa" class="w-full p-2.5 border rounded-xl bg-white font-mono">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Categoría de Evento *</label>
+                        <select id="vdm-categoria" class="w-full p-2.5 border rounded-xl bg-white font-semibold">
+                            <option value="Asociado a acceso vascular / CVC">Asociado a acceso vascular / CVC</option>
+                            <option value="Infección de sitio quirúrgico / herida">Infección de sitio quirúrgico / herida</option>
+                            <option value="Asociado a sonda urinaria">Asociado a sonda urinaria</option>
+                            <option value="Fiebre / cuadro respiratorio en casa">Fiebre / cuadro respiratorio en casa</option>
+                            <option value="Riesgo entérico / contacto familiar">Riesgo entérico / contacto familiar</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Precaución en Hogar</label>
+                        <select id="vdm-precaucion" class="w-full p-2.5 border rounded-xl bg-white">
+                            <option value="Estándar">Estándar (higiene de manos)</option>
+                            <option value="Contacto">Contacto (bata + guantes + material exclusivo)</option>
+                            <option value="Gotas">Gotas (cubrebocas quirúrgico)</option>
+                            <option value="Entérica / residuos">Entérica y manejo de RPBI en casa</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Fecha de Detección *</label>
+                        <input type="date" id="vdm-fecha" required class="w-full p-2.5 border rounded-xl bg-white font-mono">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Semáforo de Riesgo</label>
+                        <select id="vdm-riesgo" class="w-full p-2.5 border rounded-xl bg-white font-bold">
+                            <option value="Verde">Verde • Vigilancia rutinaria</option>
+                            <option value="Amarillo">Amarillo • Seguimiento estrecho</option>
+                            <option value="Rojo">Rojo • Escalación médica / cultivo</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Contactos en Domicilio</label>
+                        <input type="text" id="vdm-contactos" placeholder="Ej. 2 cuidadores, sin síntomas" class="w-full p-2.5 border rounded-xl bg-white">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">Hallazgos y Medidas Tomadas</label>
+                    <textarea id="vdm-notas" rows="2" placeholder="Eritema, calor local, cultivos solicitados, orientación familiar..." class="w-full p-2.5 border rounded-xl bg-white"></textarea>
+                </div>
+
+                <div class="flex flex-wrap justify-end gap-2">
+                    <button type="button" onclick="previsualizarSOAPIEFormulario()" class="px-4 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 font-bold">
+                        Vista Previa SOAPIE
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold shadow">
+                        Guardar Registro VDM
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- BITÁCORA VDM -->
+        <section class="glass-card rounded-2xl overflow-hidden">
+            <div class="p-4 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2">
+                <h2 class="text-sm font-black text-slate-900 uppercase">Bitácora de Vigilancia Domiciliaria</h2>
+                <div class="flex gap-1.5 no-print">
+                    <button type="button" onclick="setFiltroVDM('TODOS')" id="vdm-f-TODOS" class="px-3 py-1 rounded-lg bg-slate-900 text-white font-bold">Todos</button>
+                    <button type="button" onclick="setFiltroVDM('ACTIVO')" id="vdm-f-ACTIVO" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold">Activos</button>
+                    <button type="button" onclick="setFiltroVDM('RESUELTO')" id="vdm-f-RESUELTO" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold">Resueltos</button>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-800 text-white text-[10px] uppercase">
+                            <th class="p-2.5">Fecha</th>
+                            <th class="p-2.5">Paciente / Zona</th>
+                            <th class="p-2.5">Evento / Precaución</th>
+                            <th class="p-2.5">Riesgo</th>
+                            <th class="p-2.5">Contactos y Notas</th>
+                            <th class="p-2.5 text-center no-print">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vdm-tabla" class="divide-y divide-slate-200"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL NOTA SOAPIE VDM -->
+    <div id="modal-soapie-vdm" class="fixed inset-0 bg-slate-950/70 hidden items-center justify-center z-50 p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-2xl space-y-3">
+            <div class="flex items-center justify-between border-b pb-2">
+                <h3 class="text-sm font-black text-slate-900 uppercase">Reporte SOAPIE · Vigilancia Domiciliaria</h3>
+                <button type="button" onclick="cerrarModalSOAPIE()" class="text-slate-500 hover:text-slate-900 font-bold">✕</button>
+            </div>
+            <textarea id="soapie-vdm-texto" rows="12" class="w-full p-3 border rounded-xl font-mono text-[11px] bg-slate-50 text-slate-900"></textarea>
+            <div class="flex flex-wrap justify-end gap-2">
+                <button type="button" onclick="copiarTextoSOAPIE()" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold">
+                    Copiar SOAPIE
+                </button>
+                <button type="button" onclick="enviarSOAPIEABitacora()" class="px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-bold">
+                    Enviar a Bitácora del Paciente
+                </button>
+                <button type="button" onclick="cerrarModalSOAPIE()" class="px-3 py-2 rounded-xl bg-slate-200 text-slate-800 font-bold">
+                    Cerrar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const KEY_VDM = 'muviel_vdm_registros_v1';
+        let filtroVDM = 'TODOS';
+        let eventoSOAPIEActual = null;
+
+        function obtenerVDM() {
+            try { return JSON.parse(localStorage.getItem(KEY_VDM) || '[]'); }
+            catch { return []; }
+        }
+
+        function guardarVDM(lista) {
+            localStorage.setItem(KEY_VDM, JSON.stringify(lista));
+            if (!navigator.onLine && window.MUVIEL_CLOUD?.encolarPendiente) {
+                window.MUVIEL_CLOUD.encolarPendiente({ key: KEY_VDM, updatedAt: Date.now() });
+            } else if (navigator.onLine && window.MUVIEL_CLOUD?.sincronizarPendientes) {
+                window.MUVIEL_CLOUD.sincronizarPendientes();
+            }
+            renderVDM();
+        }
+
+        function cargarPacienteActivoVDM() {
+            const p = typeof obtenerPacienteActivo === 'function' ? obtenerPacienteActivo() : null;
+            const sub = document.getElementById('vdm-subtitulo-pac');
+            if (!p) {
+                if (sub) sub.textContent = 'Xalapa y Coatepec · Sin paciente activo';
+                return;
+            }
+            if (sub) sub.textContent = `Xalapa y Coatepec · ${p.nombre} (${p.id})`;
+            const inpPac = document.getElementById('vdm-paciente');
+            const inpZona = document.getElementById('vdm-zona');
+            if (inpPac && !inpPac.value) inpPac.value = p.nombre || '';
+            if (inpZona && !inpZona.value) inpZona.value = `${p.id || 'EXP'} · ${p.direccion || 'Domicilio'}`;
+        }
+
+        function generarNotaSOAPIE_VDM(evento) {
+            const mapaAnalisis = {
+                Verde: 'Riesgo bajo / vigilancia preventiva domiciliaria sin datos de alarma actuales.',
+                Amarillo: 'Riesgo moderado / probable evento infeccioso temprano; requiere seguimiento estrecho y reevaluación en próxima visita.',
+                Rojo: 'Riesgo alto / evento centinela o signo de alarma en domicilio; requiere notificación médica inmediata y valoración de cultivo/referencia.'
+            };
+            const mapaPlan = {
+                'Estándar': 'Mantener precauciones estándar: higiene de manos en los 5 momentos, desinfección de superficies y técnica aséptica.',
+                'Contacto': 'Aplicar precauciones de contacto en casa: uso de guantes y bata/mandil exclusivo, material de curación individual y limpieza con cloro diluido.',
+                'Gotas': 'Aplicar precauciones por gotas: cubrebocas quirúrgico en paciente/cuidador a menos de 1 metro y ventilación cruzada de la habitación.',
+                'Entérica / residuos': 'Aplicar precauciones entéricas: lavado de manos con agua y jabón, manejo separado de ropa/utensilios y resguardo seguro de RPBI en casa.'
+            };
+            const S = evento.notas
+                ? `Cuidador/paciente refiere: ${evento.notas}. Contactos en domicilio: ${evento.contactos || 'sin datos registrados'}.`
+                : `Seguimiento de vigilancia domiciliaria. Contactos en domicilio: ${evento.contactos || 'sin síntomas reportados'}.`;
+            const O = `Fecha de detección: ${evento.fecha}. Folio/Zona: ${evento.zona}. Categoría VDM: ${evento.categoria}. Semáforo de riesgo: ${evento.riesgo}. Precaución indicada: ${evento.precaucion}.`;
+            const A = mapaAnalisis[evento.riesgo] || mapaAnalisis.Verde;
+            const P = mapaPlan[evento.precaucion] || mapaPlan['Estándar'];
+            const I = evento.riesgo === 'Rojo'
+                ? 'Se refuerzan medidas de barrera en el hogar, se educa al cuidador sobre signos de alarma y se solicita enlace médico/cultivo prioritario.'
+                : 'Se verifica técnica de higiene y apego a precauciones domiciliarias, y se orienta al cuidador sobre vigilancia de fiebre, secreción o deterioro.';
+            const E = evento.estado === 'RESUELTO'
+                ? 'Evento resuelto sin brote secundario en contactos domiciliarios. Continúa vigilancia estándar.'
+                : 'Evento en seguimiento activo. Reevaluar evolución clínica y apego familiar en la siguiente visita programada.';
+
+            return [
+                `--- NOTA SOAPIE • VDM MUVIEL (${evento.id || 'BORRADOR'}) ---`,
+                `Paciente: ${evento.paciente} | Responsable: ${evento.responsable || 'Profesional MUVIEL'}`,
+                `S: ${S}`,
+                `O: ${O}`,
+                `A: ${A}`,
+                `P: ${P}`,
+                `I: ${I}`,
+                `E: ${E}`
+            ].join('\n');
+        }
+
+        function abrirModalSOAPIE(evento) {
+            eventoSOAPIEActual = evento;
+            document.getElementById('soapie-vdm-texto').value = generarNotaSOAPIE_VDM(evento);
+            const modal = document.getElementById('modal-soapie-vdm');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function cerrarModalSOAPIE() {
+            const modal = document.getElementById('modal-soapie-vdm');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function previsualizarSOAPIEFormulario() {
+            const sesion = typeof obtenerSesionActual === 'function' ? (obtenerSesionActual() || {}) : {};
+            const borrador = {
+                id: 'VDM-PREVIEW',
+                fecha: document.getElementById('vdm-fecha').value || new Date().toISOString().slice(0, 10),
+                paciente: document.getElementById('vdm-paciente').value.trim() || 'Paciente activo',
+                zona: document.getElementById('vdm-zona').value.trim() || 'Domicilio',
+                categoria: document.getElementById('vdm-categoria').value,
+                precaucion: document.getElementById('vdm-precaucion').value,
+                riesgo: document.getElementById('vdm-riesgo').value,
+                contactos: document.getElementById('vdm-contactos').value.trim(),
+                notas: document.getElementById('vdm-notas').value.trim(),
+                responsable: sesion.nombre || 'Profesional MUVIEL',
+                estado: 'ACTIVO'
+            };
+            abrirModalSOAPIE(borrador);
+        }
+
+        function abrirSOAPIEPorId(id) {
+            const item = obtenerVDM().find(x => x.id === id);
+            if (item) abrirModalSOAPIE(item);
+        }
+
+        function copiarTextoSOAPIE() {
+            const texto = document.getElementById('soapie-vdm-texto').value;
+            navigator.clipboard?.writeText(texto).then(() => {
+                alert('Nota SOAPIE copiada al portapapeles.');
+            }).catch(() => {
+                prompt('Copia la nota SOAPIE:', texto);
+            });
+        }
+
+        function enviarSOAPIEABitacora() {
+            const texto = document.getElementById('soapie-vdm-texto').value.trim();
+            if (!texto) return;
+            const paciente = typeof obtenerPacienteActivo === 'function' ? obtenerPacienteActivo() : null;
+            const sesion = typeof obtenerSesionActual === 'function' ? (obtenerSesionActual() || {}) : {};
+            if (!paciente || !window.appState) {
+                alert('No hay paciente activo en memoria para anexar a bitácora.');
+                return;
+            }
+            paciente.bitacora = Array.isArray(paciente.bitacora) ? paciente.bitacora : [];
+            paciente.bitacora.unshift({
+                id: 'VDM-BIT-' + Date.now(),
+                fecha: new Date().toLocaleString('es-MX'),
+                evol: texto,
+                autorNombre: sesion.nombre || 'Profesional MUVIEL',
+                autorCedula: sesion.cedula || ''
+            });
+            if (typeof guardarStorage === 'function') guardarStorage();
+            alert('Nota SOAPIE anexada a la bitácora del paciente.');
+        }
+
+        function guardarEventoVDM(e) {
+            e.preventDefault();
+            const sesion = typeof obtenerSesionActual === 'function' ? (obtenerSesionActual() || {}) : {};
+            const nuevo = {
+                id: 'VDM-' + Date.now(),
+                fecha: document.getElementById('vdm-fecha').value,
+                paciente: document.getElementById('vdm-paciente').value.trim(),
+                zona: document.getElementById('vdm-zona').value.trim(),
+                categoria: document.getElementById('vdm-categoria').value,
+                precaucion: document.getElementById('vdm-precaucion').value,
+                riesgo: document.getElementById('vdm-riesgo').value,
+                contactos: document.getElementById('vdm-contactos').value.trim(),
+                notas: document.getElementById('vdm-notas').value.trim(),
+                responsable: sesion.nombre || 'Profesional MUVIEL',
+                estado: 'ACTIVO'
+            };
+            const lista = obtenerVDM();
+            lista.unshift(nuevo);
+            guardarVDM(lista);
+            e.target.reset();
+            document.getElementById('vdm-fecha').value = new Date().toISOString().slice(0, 10);
+            cargarPacienteActivoVDM();
+        }
+
+        function alternarEstadoVDM(id) {
+            const lista = obtenerVDM();
+            const item = lista.find(x => x.id === id);
+            if (!item) return;
+            item.estado = item.estado === 'ACTIVO' ? 'RESUELTO' : 'ACTIVO';
+            guardarVDM(lista);
+        }
+
+        function setFiltroVDM(f) {
+            filtroVDM = f;
+            ['TODOS', 'ACTIVO', 'RESUELTO'].forEach(k => {
+                const btn = document.getElementById(`vdm-f-${k}`);
+                if (btn) btn.className = k === f ? 'px-3 py-1 rounded-lg bg-slate-900 text-white font-bold' : 'px-3 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold';
+            });
+            renderVDM();
+        }
+
+        function renderVDM() {
+            const lista = obtenerVDM();
+            const activos = lista.filter(x => x.estado === 'ACTIVO');
+            document.getElementById('kpi-vdm-activos').textContent = activos.length;
+            document.getElementById('kpi-vdm-aislamiento').textContent = activos.filter(x => x.precaucion !== 'Estándar').length;
+            document.getElementById('kpi-vdm-alerta').textContent = activos.filter(x => x.riesgo === 'Rojo').length;
+            document.getElementById('kpi-vdm-resueltos').textContent = lista.filter(x => x.estado === 'RESUELTO').length;
+
+            const filtrados = lista.filter(x => filtroVDM === 'TODOS' || x.estado === filtroVDM);
+            const tbody = document.getElementById('vdm-tabla');
+            if (!filtrados.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-slate-400">Sin registros en esta vista.</td></tr>';
+                return;
+            }
+            const badgeRiesgo = {
+                Rojo: 'bg-rose-100 text-rose-800 border border-rose-300',
+                Amarillo: 'bg-amber-100 text-amber-900 border border-amber-300',
+                Verde: 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+            };
+            tbody.innerHTML = filtrados.map(x => `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-2.5 font-mono whitespace-nowrap">${x.fecha || '---'}</td>
+                    <td class="p-2.5"><strong>${x.paciente}</strong><div class="text-[10px] text-slate-500">${x.zona}</div></td>
+                    <td class="p-2.5"><strong>${x.categoria}</strong><div class="text-[10px] text-slate-600">Precaución: ${x.precaucion}</div></td>
+                    <td class="p-2.5"><span class="px-2 py-0.5 rounded-full font-bold text-[10px] ${badgeRiesgo[x.riesgo] || 'bg-slate-100'}">${x.riesgo}</span></td>
+                    <td class="p-2.5"><div class="text-[10px] text-slate-500">Contactos: ${x.contactos || '---'}</div><div>${x.notas || ''}</div></td>
+                    <td class="p-2.5 text-center no-print">
+                        <div class="flex flex-wrap justify-center gap-1">
+                            <button type="button" onclick="abrirSOAPIEPorId('${x.id}')" class="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-bold text-[10px]">
+                                SOAPIE
+                            </button>
+                            <button type="button" onclick="alternarEstadoVDM('${x.id}')" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 font-bold text-[10px]">
+                                ${x.estado === 'ACTIVO' ? 'Resolver' : 'Reabrir'}
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function exportarVDMCSV() {
+            const lista = obtenerVDM();
+            const headers = ['ID', 'Fecha', 'Paciente', 'Zona', 'Categoria', 'Precaucion', 'Riesgo', 'Estado', 'Contactos', 'Responsable'];
+            const rows = lista.map(x => [x.id, x.fecha, `"${x.paciente}"`, `"${x.zona}"`, `"${x.categoria}"`, `"${x.precaucion}"`, x.riesgo, x.estado, `"${x.contactos || ''}"`, `"${x.responsable || ''}"`].join(','));
+            const blob = new Blob([headers.join(',') + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `VDM_Domicilio_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            if (typeof verificarGuardiaPagina === 'function') verificarGuardiaPagina(false);
+            document.getElementById('vdm-fecha').value = new Date().toISOString().slice(0, 10);
+            cargarPacienteActivoVDM();
+            renderVDM();
+            window.MUVIEL_CLOUD?.marcarEstado?.(navigator.onLine ? 'ok' : 'offline');
+        });
+
+        window.addEventListener('pageshow', () => {
+            cargarPacienteActivoVDM();
+            renderVDM();
+            if (navigator.onLine) window.MUVIEL_CLOUD?.sincronizarPendientes?.();
+        });
+    </script>
+</body>
+</html>
