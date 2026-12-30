@@ -2896,5 +2896,43 @@
         window.__muvielRelojTimer = setInterval(tick, 1000);
     }
 </script>
+<script>
+(function asegurarRelojMuviel() {
+    function actualizarReloj() {
+        const elHora = document.getElementById('reloj-vivo');
+        const elFecha = document.getElementById('fecha-viva');
+        const ahora = new Date();
+
+        if (elHora) {
+            elHora.textContent = ahora.toLocaleTimeString('es-MX', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            });
+        }
+        if (elFecha) {
+            elFecha.textContent = ahora.toLocaleDateString('es-MX', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+        }
+    }
+
+    window.iniciarRelojConsola = function () {
+        actualizarReloj();
+        if (window.__muvielRelojTimer) clearInterval(window.__muvielRelojTimer);
+        window.__muvielRelojTimer = setInterval(actualizarReloj, 1000);
+    };
+
+    window.iniciarRelojConsola();
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) actualizarReloj();
+    });
+    window.addEventListener('pageshow', actualizarReloj);
+})();
+</script>
 </body>
 </html>
